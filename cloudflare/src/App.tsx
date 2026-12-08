@@ -1,11 +1,12 @@
 import { Suspense, lazy } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Route, Routes } from 'react-router-dom';
 import PublicCardPage from './pages/PublicCard';
 import NotFound from './pages/NotFound';
 import { SessionProvider } from './lib/session';
 import { FullPageSpinner } from './components/ui';
 
 // Admin and scanner code is split out so the public card page stays tiny.
+const Home = lazy(() => import('./pages/Home'));
 const AppHome = lazy(() => import('./pages/AppHome'));
 const AppQr = lazy(() => import('./pages/AppQr'));
 const Scan = lazy(() => import('./pages/Scan'));
@@ -23,12 +24,19 @@ export default function App() {
     <Routes>
       <Route path="/c/:slug" element={<PublicCardPage />} />
       <Route
+        path="/"
+        element={
+          <Suspense fallback={<FullPageSpinner />}>
+            <Home />
+          </Suspense>
+        }
+      />
+      <Route
         path="/*"
         element={
           <SessionProvider>
             <Suspense fallback={<FullPageSpinner />}>
               <Routes>
-                <Route path="/" element={<Navigate to="/app" replace />} />
                 <Route path="/app" element={<AppHome />} />
                 <Route path="/app/qr" element={<AppQr />} />
                 <Route path="/scan" element={<Scan />} />

@@ -194,6 +194,13 @@ company webhook. `SCAN_PIN` is no longer used; delete it in Cloudflare if you se
 To check isolation locally, start from an empty local DB (`rm -rf .wrangler/state`, then `npm run db:local`), run
 `npm run preview`, and in a second terminal run `npm run test:isolation`.
 
+## Marketing site
+
+`/` is the public website for the product (`src/pages/Home.tsx`); `functions/index.ts` adds its search and link-preview
+tags. The product name, site address and "Book a demo" link live in `shared/brand.ts`. Every card ends with a
+"Powered by" link to the site. The site's **Get started** form (`/api/contact`) saves each inquiry as a lead for the app
+owner, tagged `website`, and sends it to that company's CRM webhook.
+
 ## Card banner
 
 **Edit card → Banner** sets the strip behind the profile photo: *Match theme* (the default), any colour, or an uploaded image.

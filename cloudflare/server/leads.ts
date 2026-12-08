@@ -26,6 +26,7 @@ export function buildWebhookPayload(
   contact: ContactInfo,
   card: Pick<LeadCardRef, 'slug' | 'name'> | null,
   origin: string,
+  extraTags: string[] = [],
 ) {
   const { first, last } = splitName(contact.name);
   // Flat field names map cleanly onto GoHighLevel / Zapier / Make "inbound webhook" triggers.
@@ -43,7 +44,7 @@ export function buildWebhookPayload(
     website: contact.website,
     address: contact.address,
     notes: contact.notes,
-    tags: ['digital-card', source === 'scan' ? 'card-scan' : 'card-exchange'],
+    tags: ['digital-card', source === 'scan' ? 'card-scan' : 'card-exchange', ...extraTags],
     card: card ? { slug: card.slug, name: card.name, url: `${origin}/c/${card.slug}` } : null,
     created_at: new Date().toISOString(),
   };
@@ -77,6 +78,7 @@ export async function saveLead(
     ipHash: string | null;
     accountId: number | null;
     userId: number | null;
+    tags?: string[];
   },
 ): Promise<{ id: number; webhook: boolean }> {
   const { DB } = ctx.env;
@@ -106,7 +108,7 @@ export async function saveLead(
 
   const url = await resolveWebhook(DB, accountId, card?.webhook_url ?? null);
   if (url) {
-    const payload = buildWebhookPayload(id, source, contact, card, new URL(ctx.request.url).origin);
+    const payload = buildWebhookPayload(id, source, contact, card, new URL(ctx.request.url).origin, opts.tags);
     ctx.waitUntil(
       postWebhook(url, payload).then((status) =>
         DB.prepare('UPDATE leads SET webhook_status = ? WHERE id = ?').bind(status, id).run(),
