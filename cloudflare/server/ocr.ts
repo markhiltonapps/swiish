@@ -110,7 +110,7 @@ async function withOpenAI(env: Env, mime: string, base64: string): Promise<Conta
 
 export async function extractContact(env: Env, dataUrl: string): Promise<ContactInfo> {
   const provider = ocrProvider(env);
-  if (!provider) throw new HttpError(503, 'OCR is not configured. Set GEMINI_API_KEY (or OPENAI_API_KEY).');
+  if (!provider) throw new HttpError(503, 'Card scanning has no AI key yet. Add OPENAI_API_KEY or GEMINI_API_KEY in Cloudflare, then redeploy.');
   const { mime, base64 } = parseDataUrl(dataUrl);
   return provider === 'gemini' ? withGemini(env, mime, base64) : withOpenAI(env, mime, base64);
 }
