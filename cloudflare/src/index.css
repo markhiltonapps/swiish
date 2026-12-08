@@ -95,3 +95,6 @@ body {
   .nv .nv-card, .nv .nv-btn { transition: none; }
   .nv .nv-card-hover:hover, .nv .nv-btn-primary:hover { transform: none; }
 }
+html:has(.nv) { scroll-padding-top: 6rem; }
+.nv .nv-input { border-color: #8f7d75; }
+.nv footer :focus-visible { outline-color: var(--nv-cream); }

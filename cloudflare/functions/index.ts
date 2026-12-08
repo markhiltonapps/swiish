@@ -7,7 +7,7 @@ const FONTS_HREF = 'https://fonts.googleapis.com/css2?family=Space+Mono:wght@400
 
 const TITLE = `${BRAND.name} · Digital business cards from ${BRAND.company}`;
 const DESCRIPTION =
-  'A business card that lives on your phone. Share it with a QR code, get their details back, and send every lead to your CRM. Nothing for them to install.';
+  'A business card that lives on your phone. Share it with a QR code, get their details back, and send new leads to your CRM. Nothing for them to install.';
 
 export const onRequestGet: PagesFunction<Env> = async (ctx) => {
   const url = new URL(ctx.request.url);
