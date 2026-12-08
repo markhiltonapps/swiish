@@ -8,11 +8,14 @@ import {
   KeyRound,
   Link2,
   Palette,
+  PlugZap,
   QrCode,
   ScanLine,
   Send,
   Smartphone,
+  UserCheck,
   Users,
+  Zap,
 } from 'lucide-react';
 import { BRAND } from '../../shared/brand';
 import type { PublicCard } from '../../shared/types';
@@ -75,6 +78,7 @@ export default function Home() {
         <HowItWorks />
         <Sharing />
         <Leads />
+        <Crm />
         <Teams />
         <Faq />
         <GetStarted />
@@ -143,6 +147,7 @@ function Nav() {
   const links = [
     ['#how', 'How it works'],
     ['#sharing', 'Sharing'],
+    ['#crm', 'CRM'],
     ['#teams', 'Teams'],
     ['#faq', 'FAQ'],
   ];
@@ -211,7 +216,7 @@ function Hero() {
             </a>
           </div>
           <ul className="mt-8 grid gap-x-6 gap-y-2 text-[15px] sm:grid-cols-2">
-            {['Works on iPhone and Android', 'Nothing for them to install', 'Sends leads to your CRM', 'Cards for your whole team'].map((t) => (
+            {['Works on iPhone and Android', 'Nothing for them to install', 'Connects to your CRM', 'Cards for your whole team'].map((t) => (
               <li key={t} className="flex items-center gap-2">
                 <Check className="size-4 shrink-0 text-[var(--nv-teal-ink)]" aria-hidden="true" strokeWidth={3} /> {t}
               </li>
@@ -322,7 +327,7 @@ function Leads() {
   const points = [
     { icon: Send, text: 'A Share Your Info button on every card, so people can send you their details.' },
     { icon: ScanLine, text: 'Snap a paper business card. AI reads it, you check it, and it’s saved.' },
-    { icon: ArrowRight, text: 'Each new lead is sent to GoHighLevel, Zapier, Make or any webhook you choose.' },
+    { icon: ArrowRight, text: 'Each new lead goes to your CRM automatically, the moment it arrives.' },
     { icon: BarChart3, text: 'Search, filter and export your leads to CSV whenever you like.' },
   ];
   return (
@@ -342,6 +347,84 @@ function Leads() {
           </ul>
         </div>
         <Terminal />
+      </div>
+    </section>
+  );
+}
+
+const CRM_DIRECT = ['GoHighLevel', 'Zapier', 'Make', 'n8n', 'Any webhook URL'];
+const CRM_VIA = ['HubSpot', 'Salesforce', 'Pipedrive', 'Zoho CRM', 'Follow Up Boss', 'monday CRM', 'Google Sheets', 'Airtable'];
+
+function CrmChip({ children, strong }: { children: ReactNode; strong?: boolean }) {
+  return (
+    <li
+      className={`font-display rounded-[8px] border-2 px-3 py-2 text-xs font-bold tracking-[0.08em] uppercase ${
+        strong ? 'border-[var(--nv-teal)] bg-[#e4f5f3] text-[var(--nv-teal-ink)]' : 'border-[var(--nv-border)] bg-[var(--nv-cream)] text-[var(--nv-brown)]'
+      }`}
+    >
+      {children}
+    </li>
+  );
+}
+
+function Crm() {
+  const points = [
+    { icon: Zap, text: 'Sent the moment a lead arrives. No exports, no copying and pasting.' },
+    { icon: PlugZap, text: 'One webhook for the whole company, or a different one for each card.' },
+    { icon: UserCheck, text: 'Each lead says whose card it came from, so your CRM can assign it to the right person.' },
+    { icon: Check, text: 'Send a test lead from Settings to check the connection before your next event.' },
+  ];
+  return (
+    <section id="crm" className="nv-paper py-20">
+      <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-2">
+        <div>
+          <SectionHead
+            eyebrow="CRM integrations"
+            title="Works with the CRM you already use."
+            lede="Every new lead is sent to your CRM by webhook. Connect GoHighLevel directly, or reach HubSpot, Salesforce, Pipedrive and many more through Zapier or Make."
+          />
+          <ul className="mt-8 space-y-4">
+            {points.map((p) => (
+              <li key={p.text} className="flex gap-4">
+                <IconChip>
+                  <p.icon className="size-5" aria-hidden="true" />
+                </IconChip>
+                <span className="pt-2 text-lg leading-snug">{p.text}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="nv-card relative p-6 sm:p-8">
+          <div className="flex items-center gap-3 rounded-[10px] border-2 border-[var(--nv-border)] bg-[var(--nv-plate)] px-4 py-3">
+            <AtomMark className="size-8 shrink-0" />
+            <div>
+              <Wordmark className="text-sm" />
+              <p className="text-sm text-[var(--nv-retro)]">New lead from a card</p>
+            </div>
+            <span className="font-display ml-auto rounded-full bg-[var(--nv-orange)] px-2.5 py-1 text-[11px] font-bold tracking-[0.15em] text-[var(--nv-brown)] uppercase">
+              Live
+            </span>
+          </div>
+          <div aria-hidden="true" className="ml-8 h-8 w-0 border-l-[3px] border-dashed border-[var(--nv-teal)]" />
+          <h3 className="font-display text-xs font-bold tracking-[0.2em] text-[var(--nv-teal-ink)] uppercase">Direct by webhook</h3>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {CRM_DIRECT.map((c) => (
+              <CrmChip key={c} strong>
+                {c}
+              </CrmChip>
+            ))}
+          </ul>
+          <h3 className="font-display mt-6 text-xs font-bold tracking-[0.2em] text-[var(--nv-teal-ink)] uppercase">Through Zapier or Make</h3>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {CRM_VIA.map((c) => (
+              <CrmChip key={c}>{c}</CrmChip>
+            ))}
+            <CrmChip>And more</CrmChip>
+          </ul>
+          <p className="mt-6 text-sm text-[var(--nv-retro)]">
+            Product names belong to their owners. Listed to show what connects, not an endorsement.
+          </p>
+        </div>
       </div>
     </section>
   );
@@ -382,7 +465,7 @@ function Teams() {
     { icon: BarChart3, title: 'Numbers for every card', text: 'See views, scans, saves and leads for the whole team, or one card at a time.' },
   ];
   return (
-    <section id="teams" className="nv-paper relative overflow-hidden py-20">
+    <section id="teams" className="nv-plate relative overflow-hidden py-20">
       <div aria-hidden="true" className="nv-starburst absolute -top-40 -left-40 size-[34rem]" />
       <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
         <SectionHead
@@ -416,7 +499,7 @@ const FAQ = [
   { q: 'Can I scan paper business cards?', a: 'Yes. Take a photo, check what the AI read, then save it to your leads, send it to your CRM, or add it to your phone.' },
   {
     q: 'Which CRMs does it work with?',
-    a: 'Any CRM or tool that accepts an inbound webhook, including GoHighLevel, Zapier and Make. Each card can send to its own.',
+    a: 'Any CRM that accepts an inbound webhook, like GoHighLevel. HubSpot, Salesforce, Pipedrive and many others connect through Zapier or Make. Use one webhook for the whole company, or a different one for each card.',
   },
   { q: 'Are my leads private?', a: 'Yes. Each company’s cards and leads are kept separate, and people only see what their role allows.' },
 ];
@@ -425,7 +508,7 @@ function Faq() {
   const [open, setOpen] = useState<number | null>(0);
   const base = useId();
   return (
-    <section id="faq" className="nv-plate py-20">
+    <section id="faq" className="nv-paper py-20">
       <div className="mx-auto max-w-3xl px-4 sm:px-6">
         <SectionHead eyebrow="FAQ" title="Straight answers." center />
         <div className="nv-card mt-10 divide-y-2 divide-[var(--nv-border)]">
@@ -503,7 +586,7 @@ function GetStarted() {
   };
 
   return (
-    <section id="get-started" className="nv-paper relative overflow-hidden py-20">
+    <section id="get-started" className="nv-plate relative overflow-hidden py-20">
       <div aria-hidden="true" className="nv-starburst absolute -right-40 -bottom-40 size-[36rem]" />
       <div className="relative mx-auto grid max-w-6xl gap-12 px-4 sm:px-6 lg:grid-cols-2">
         <div>
