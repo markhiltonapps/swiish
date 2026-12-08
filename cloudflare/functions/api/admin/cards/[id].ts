@@ -1,5 +1,7 @@
-// GET/PUT/DELETE /api/admin/cards/:id
-import { CARD_LIST_SQL, toAdminCard, type CardRow } from '../../../../server/db';
+// GET/PUT/DELETE /api/admin/cards/:id — only cards the signed-in person may see.
+import { cardScope, requireUser } from '../../../../server/auth';
+import { resolveCardOwner } from '../../../../server/cards';
+import { loadCard, toAdminCard } from '../../../../server/db';
 import { HttpError, handle, json, param, readJson } from '../../../../server/http';
 import type { Ctx } from '../../../../server/env';
 import { sanitizeCard } from '../../../../server/validate';
@@ -11,21 +13,29 @@ function cardId(ctx: Ctx): number {
 }
 
 export const onRequestGet = handle(async (ctx) => {
-  const row = await ctx.env.DB.prepare(`${CARD_LIST_SQL} WHERE c.id = ?`).bind(cardId(ctx)).first<CardRow>();
+  const user = await requireUser(ctx);
+  const row = await loadCard(ctx.env.DB, cardId(ctx), cardScope(user));
   if (!row) throw new HttpError(404, 'Card not found');
   return json({ card: toAdminCard(row) });
 });
 
 export const onRequestPut = handle(async (ctx) => {
+  const user = await requireUser(ctx);
   const id = cardId(ctx);
-  const input = sanitizeCard(await readJson(ctx.request, 1024 * 1024));
+  const scope = cardScope(user);
+  const current = await loadCard(ctx.env.DB, id, scope);
+  if (!current) throw new HttpError(404, 'Card not found');
+  const body = await readJson<Record<string, unknown>>(ctx.request, 2 * 1024 * 1024);
+  const input = sanitizeCard(body);
+  const ownerId =
+    body.owner_user_id === undefined ? current.owner_user_id ?? user.id : await resolveCardOwner(ctx.env.DB, user, body.owner_user_id);
   const clash = await ctx.env.DB.prepare('SELECT id FROM cards WHERE slug = ? AND id != ?').bind(input.slug, id).first();
   if (clash) throw new HttpError(409, `The link name "${input.slug}" is already taken`);
-  const row = await ctx.env.DB.prepare(
+  await ctx.env.DB.prepare(
     `UPDATE cards SET slug = ?, name = ?, title = ?, company = ?, bio = ?, phone = ?, email = ?, website = ?,
-       booking_url = ?, address = ?, photo = ?, socials = ?, theme_color = ?, theme_mode = ?, webhook_url = ?,
-       is_active = ?, updated_at = datetime('now')
-     WHERE id = ? RETURNING *`,
+       booking_url = ?, address = ?, photo = ?, socials = ?, theme_color = ?, theme_mode = ?, banner_color = ?, cover = ?,
+       webhook_url = ?, is_active = ?, owner_user_id = ?, updated_at = datetime('now')
+     WHERE id = ?`,
   )
     .bind(
       input.slug,
@@ -42,23 +52,32 @@ export const onRequestPut = handle(async (ctx) => {
       JSON.stringify(input.socials),
       input.theme_color,
       input.theme_mode,
+      input.banner_color || null,
+      input.cover || null,
       input.webhook_url,
       input.is_active ? 1 : 0,
+      ownerId,
       id,
     )
-    .first<CardRow>();
-  if (!row) throw new HttpError(404, 'Card not found');
-  return json({ card: toAdminCard(row) });
+    .run();
+  // Leads that came in through this card follow it to its new owner.
+  if (ownerId !== current.owner_user_id) {
+    await ctx.env.DB.prepare("UPDATE leads SET user_id = ? WHERE card_id = ? AND source = 'exchange'").bind(ownerId, id).run();
+  }
+  // Re-read with the account scope: a manager may have handed the card to someone else.
+  const row = await loadCard(ctx.env.DB, id, { sql: 'c.account_id = ?', binds: [user.account_id] });
+  return json({ card: toAdminCard(row!) });
 });
 
 export const onRequestDelete = handle(async (ctx) => {
+  const user = await requireUser(ctx);
   const id = cardId(ctx);
+  if (!(await loadCard(ctx.env.DB, id, cardScope(user)))) throw new HttpError(404, 'Card not found');
   // Leads are kept (card_id becomes NULL); analytics rows are removed with the card.
-  const [, , del] = await ctx.env.DB.batch([
+  await ctx.env.DB.batch([
     ctx.env.DB.prepare('UPDATE leads SET card_id = NULL WHERE card_id = ?').bind(id),
     ctx.env.DB.prepare('DELETE FROM daily_stats WHERE card_id = ?').bind(id),
     ctx.env.DB.prepare('DELETE FROM cards WHERE id = ?').bind(id),
   ]);
-  if (!del.meta.changes) throw new HttpError(404, 'Card not found');
   return json({ ok: true });
 });

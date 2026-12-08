@@ -1,11 +1,13 @@
-// GET /api/admin/leads?card_id=&source=&q=&limit=&offset=
+// GET /api/admin/leads?card_id=&user_id=&source=&q=&limit=&offset= — only leads this person may see.
+import { requireUser } from '../../../../server/auth';
 import { LEAD_SELECT, toLead, type LeadRow } from '../../../../server/db';
 import { handle, json } from '../../../../server/http';
 import { leadFilters } from '../../../../server/leadQuery';
 
 export const onRequestGet = handle(async (ctx) => {
+  const user = await requireUser(ctx);
   const url = new URL(ctx.request.url);
-  const { where, binds } = leadFilters(url);
+  const { where, binds } = leadFilters(url, user);
   const limit = Math.min(Math.max(Number(url.searchParams.get('limit')) || 50, 1), 200);
   const offset = Math.max(Number(url.searchParams.get('offset')) || 0, 0);
   const [list, count] = await ctx.env.DB.batch([

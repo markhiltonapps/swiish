@@ -62,17 +62,22 @@ export function sanitizeContact(body: Record<string, unknown>, { strict = true }
   };
 }
 
-function photo(value: unknown): string {
+function image(value: unknown, field = 'Photo'): string {
   const v = str(value, MAX_PHOTO_CHARS + 100);
   if (!v) return '';
   if (v.startsWith('data:')) {
-    if (!/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(v)) throw new HttpError(400, 'Photo must be a JPEG, PNG, WebP or GIF image');
-    if (v.length > MAX_PHOTO_CHARS) throw new HttpError(400, 'Photo is too large');
+    if (!/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(v)) throw new HttpError(400, `${field} must be a JPEG, PNG, WebP or GIF image`);
+    if (v.length > MAX_PHOTO_CHARS) throw new HttpError(400, `${field} is too large`);
     return v;
   }
   const u = normalizeUrl(v);
-  if (!u.startsWith('https://')) throw new HttpError(400, 'Photo URL must start with https://');
+  if (!u.startsWith('https://')) throw new HttpError(400, `${field} URL must start with https://`);
   return u;
+}
+
+function hexColor(value: unknown, fallback: string): string {
+  const c = str(value, 7).toLowerCase();
+  return /^#[0-9a-f]{6}$/.test(c) ? c : fallback;
 }
 
 function socials(value: unknown): SocialLink[] {
@@ -94,7 +99,6 @@ export function sanitizeCard(body: Record<string, unknown>): CardInput {
   if (!SLUG_RE.test(slug)) throw new HttpError(400, 'Link name (slug) may only contain lowercase letters, numbers and dashes');
   const name = str(body.name, 120);
   if (!name) throw new HttpError(400, 'Name is required');
-  const color = str(body.theme_color, 7).toLowerCase();
   const mode: ThemeMode = body.theme_mode === 'dark' ? 'dark' : 'light';
   return {
     slug,
@@ -107,13 +111,28 @@ export function sanitizeCard(body: Record<string, unknown>): CardInput {
     website: url(body.website, 'Website'),
     booking_url: url(body.booking_url, 'Booking link'),
     address: multiline(body.address, 300),
-    photo: photo(body.photo),
+    photo: image(body.photo, 'Photo'),
     socials: socials(body.socials),
-    theme_color: /^#[0-9a-f]{6}$/.test(color) ? color : '#2563eb',
+    theme_color: hexColor(body.theme_color, '#2563eb'),
     theme_mode: mode,
+    banner_color: hexColor(body.banner_color, ''),
+    cover: image(body.cover, 'Banner image'),
     webhook_url: url(body.webhook_url, 'Webhook URL'),
     is_active: body.is_active === undefined ? true : Boolean(body.is_active),
   };
+}
+
+/** A required email address for a login (lower-cased). */
+export function loginEmail(value: unknown): string {
+  const v = email(value).toLowerCase();
+  if (!v) throw new HttpError(400, 'Email is required');
+  return v;
+}
+
+export function personName(value: unknown, field = 'Name'): string {
+  const v = str(value, 120);
+  if (!v) throw new HttpError(400, `${field} is required`);
+  return v;
 }
 
 export function webhookUrl(value: unknown): string {

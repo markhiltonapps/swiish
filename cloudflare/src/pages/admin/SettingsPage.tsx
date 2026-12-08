@@ -1,22 +1,29 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import type { Settings } from '../../../shared/types';
+import { ChangePasswordForm } from '../../components/AuthGate';
 import { Alert, Button, Spinner, TextInput } from '../../components/ui';
 import { api, errorMessage } from '../../lib/api';
+import { useSession } from '../../lib/session';
 
 export default function SettingsPage() {
+  const { user, refresh } = useSession();
   const [settings, setSettings] = useState<Settings | null>(null);
+  const [accountName, setAccountName] = useState('');
   const [webhook, setWebhook] = useState('');
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
+  const apply = (s: Settings) => {
+    setSettings(s);
+    setAccountName(s.account_name);
+    setWebhook(s.webhook_url);
+  };
+
   useEffect(() => {
     api<Settings>('/api/admin/settings')
-      .then((s) => {
-        setSettings(s);
-        setWebhook(s.default_webhook_url);
-      })
+      .then(apply)
       .catch((err) => setError(errorMessage(err)));
   }, []);
 
@@ -26,9 +33,8 @@ export default function SettingsPage() {
     setError('');
     setNotice('');
     try {
-      const s = await api<Settings>('/api/admin/settings', { method: 'PUT', body: { default_webhook_url: webhook } });
-      setSettings(s);
-      setWebhook(s.default_webhook_url);
+      apply(await api<Settings>('/api/admin/settings', { method: 'PUT', body: { account_name: accountName, webhook_url: webhook } }));
+      await refresh(); // the company name shows in the header
       setNotice('Settings saved.');
     } catch (err) {
       setError(errorMessage(err));
@@ -52,6 +58,7 @@ export default function SettingsPage() {
   };
 
   if (!settings) return error ? <Alert>{error}</Alert> : <Spinner />;
+  const editable = settings.can_edit;
 
   return (
     <div className="max-w-2xl space-y-5">
@@ -60,38 +67,50 @@ export default function SettingsPage() {
       {notice && <Alert kind="success">{notice}</Alert>}
 
       <form onSubmit={save} className="space-y-4 rounded-3xl bg-white p-5 ring-1 ring-slate-200">
-        <h2 className="font-semibold">Default CRM webhook</h2>
+        <h2 className="font-semibold">Company</h2>
+        <TextInput label="Company name" required disabled={!editable} value={accountName} onChange={(e) => setAccountName(e.target.value)} />
         <TextInput
-          label="Webhook URL"
+          label="CRM webhook URL"
           placeholder="https://services.leadconnectorhq.com/hooks/…"
+          disabled={!editable}
           value={webhook}
           onChange={(e) => setWebhook(e.target.value)}
-          hint="Used for scanned cards that aren't attributed to anyone, and for any card without its own webhook URL."
+          hint="Every new lead in your company is sent here, unless a card has its own webhook URL."
         />
-        <div className="flex gap-2">
-          <Button type="submit" loading={saving}>
-            Save
-          </Button>
-          <Button type="button" variant="secondary" loading={testing} disabled={!webhook} onClick={test}>
-            Send test lead
-          </Button>
-        </div>
+        {editable ? (
+          <div className="flex gap-2">
+            <Button type="submit" loading={saving}>
+              Save
+            </Button>
+            <Button type="button" variant="secondary" loading={testing} disabled={!webhook} onClick={test}>
+              Send test lead
+            </Button>
+          </div>
+        ) : (
+          <p className="text-xs text-slate-500">Only your company’s owner or admins can change these.</p>
+        )}
       </form>
 
+      <div className="space-y-4 rounded-3xl bg-white p-5 ring-1 ring-slate-200">
+        <div>
+          <h2 className="font-semibold">My login</h2>
+          <p className="text-sm text-slate-500">
+            {user?.name} · {user?.email}
+          </p>
+        </div>
+        <div className="max-w-sm">
+          <ChangePasswordForm />
+        </div>
+      </div>
+
+      {user?.is_platform_admin && (
       <div className="space-y-3 rounded-3xl bg-white p-5 text-sm ring-1 ring-slate-200">
         <h2 className="text-base font-semibold">Server configuration</h2>
         <Row label="Card scanner OCR">
           {settings.ocr_provider ? (
             <span className="text-emerald-700">Enabled ({settings.ocr_provider === 'gemini' ? 'Google Gemini' : 'OpenAI'})</span>
           ) : (
-            <span className="text-amber-700">Not configured — set the GEMINI_API_KEY secret</span>
-          )}
-        </Row>
-        <Row label="Scanner PIN">
-          {settings.scan_pin_enabled ? (
-            <span className="text-emerald-700">Enabled (SCAN_PIN)</span>
-          ) : (
-            <span className="text-slate-500">Not set — only the admin password unlocks /scan</span>
+            <span className="text-amber-700">Not configured — add OPENAI_API_KEY or GEMINI_API_KEY in Cloudflare</span>
           )}
         </Row>
         <Row label="App name">{settings.app_name}</Row>
@@ -100,6 +119,7 @@ export default function SettingsPage() {
           then redeploy.
         </p>
       </div>
+      )}
 
       <div className="space-y-2 rounded-3xl bg-white p-5 text-sm ring-1 ring-slate-200">
         <h2 className="text-base font-semibold">Webhook payload</h2>

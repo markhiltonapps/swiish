@@ -1,8 +1,4 @@
--- Cloudflare D1 schema for the digital business card app.
--- Apply locally:  npx wrangler d1 execute DB --local  --file=schema.sql
--- Apply remotely: npx wrangler d1 execute DB --remote --file=schema.sql
--- Safe to re-run: every statement is idempotent.
-
+-- Initial schema (identical to the original schema.sql). Safe on databases that already have it.
 CREATE TABLE IF NOT EXISTS cards (
   id            INTEGER PRIMARY KEY AUTOINCREMENT,
   slug          TEXT    NOT NULL UNIQUE,

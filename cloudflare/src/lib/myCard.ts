@@ -10,13 +10,13 @@ export interface CardRef {
 
 const KEY = 'app:my-card';
 
-/** The team's cards plus the one this phone has picked as "my card" (remembered in localStorage). */
+/** The signed-in person's cards plus the one this phone has picked as "my card" (remembered in localStorage). */
 export function useMyCard(onAuthError: (err: unknown) => void) {
   const [cards, setCards] = useState<CardRef[] | null>(null);
   const [slug, setSlugState] = useState(() => localStorage.getItem(KEY) ?? '');
 
   useEffect(() => {
-    api<{ cards: CardRef[] }>('/api/scan/cards')
+    api<{ cards: CardRef[] }>('/api/me/cards')
       .then((d) => setCards(d.cards))
       .catch((err) => {
         setCards([]);

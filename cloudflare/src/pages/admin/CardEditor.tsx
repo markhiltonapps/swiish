@@ -7,6 +7,8 @@ import { slugify } from '../../../shared/util';
 import CardView from '../../components/CardView';
 import { Alert, Avatar, Button, Field, Modal, Spinner, TextArea, TextInput, cx, inputClass } from '../../components/ui';
 import { api, errorMessage } from '../../lib/api';
+import { useSession } from '../../lib/session';
+import { useTeam } from '../../lib/team';
 import { resizeImage } from '../../lib/image';
 
 const PRESET_COLORS = ['#2563eb', '#0f172a', '#7c3aed', '#db2777', '#dc2626', '#ea580c', '#ca8a04', '#16a34a', '#0d9488', '#0891b2'];
@@ -26,6 +28,8 @@ const BLANK: CardInput = {
   socials: [],
   theme_color: '#2563eb',
   theme_mode: 'light',
+  banner_color: '',
+  cover: '',
   webhook_url: '',
   is_active: true,
 };
@@ -43,13 +47,31 @@ export default function CardEditor() {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [testing, setTesting] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+  const coverInput = useRef<HTMLInputElement>(null);
+  const { user, manager } = useSession();
+  const team = useTeam(manager);
+  const [ownerId, setOwnerId] = useState<number | null>(null);
 
   useEffect(() => {
     if (isNew) return;
     api<{ card: AdminCard }>(`/api/admin/cards/${id}`)
       .then(({ card }) => {
-        const { id: _id, photo_url: _p, view_count: _v, scan_count: _s, vcard_count: _vc, lead_count: _l, created_at: _c, updated_at: _u, ...input } = card;
+        const {
+          id: _id,
+          photo_url: _p,
+          cover_url: _cu,
+          owner_user_id,
+          owner_name: _on,
+          view_count: _v,
+          scan_count: _s,
+          vcard_count: _vc,
+          lead_count: _l,
+          created_at: _c,
+          updated_at: _u,
+          ...input
+        } = card;
         setForm(input);
+        setOwnerId(owner_user_id);
         setLoaded(true);
       })
       .catch((err) => setError(errorMessage(err)));
@@ -71,13 +93,27 @@ export default function CardEditor() {
     }
   };
 
+  const onCover = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      // 3:1 matches the banner's shape on a phone; 1200px wide stays sharp on retina screens.
+      set('cover', await resizeImage(file, { maxSize: 1200, quality: 0.82, aspect: 3 }));
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  };
+
   const save = async (e: FormEvent) => {
     e.preventDefault();
     setSaving(true);
     setError('');
     setNotice('');
     try {
-      const body = { ...form, socials: form.socials.filter((s) => s.url.trim()) };
+      const body = {
+        ...form,
+        socials: form.socials.filter((s) => s.url.trim()),
+        ...(manager ? { owner_user_id: ownerId ?? user?.id } : {}),
+      };
       if (isNew) {
         const { card } = await api<{ card: AdminCard }>('/api/admin/cards', { body });
         navigate(`/admin/cards/${card.id}`, { replace: true });
@@ -110,7 +146,8 @@ export default function CardEditor() {
 
   if (!loaded) return error ? <Alert>{error}</Alert> : <Spinner />;
 
-  const previewCard: PublicCard = { ...form, photo_url: form.photo };
+  const previewCard: PublicCard = { ...form, photo_url: form.photo, cover_url: form.cover };
+  const bannerFollowsTheme = !form.banner_color;
   const publicUrl = `${window.location.origin}/c/${form.slug || 'your-name'}`;
 
   return (
@@ -247,10 +284,89 @@ export default function CardEditor() {
             </div>
           </Section>
 
+          <Section title="Banner">
+            <p className="-mt-2 text-sm text-slate-500">The strip across the top of the card, behind the photo.</p>
+            <div
+              className="h-24 overflow-hidden rounded-2xl bg-cover bg-center ring-1 ring-black/10"
+              style={
+                form.cover
+                  ? { backgroundImage: `url("${form.cover}")` }
+                  : { background: `linear-gradient(135deg, ${form.banner_color || form.theme_color}, color-mix(in srgb, ${form.banner_color || form.theme_color} 70%, #000))` }
+              }
+            />
+            <div className="flex flex-wrap items-center gap-2">
+              <input ref={coverInput} type="file" accept="image/*" className="hidden" onChange={(e) => onCover(e.target.files?.[0])} />
+              <Button type="button" variant="secondary" onClick={() => coverInput.current?.click()}>
+                <ImagePlus className="size-4" /> {form.cover ? 'Change image' : 'Upload image'}
+              </Button>
+              {form.cover && (
+                <Button type="button" variant="ghost" onClick={() => set('cover', '')}>
+                  <X className="size-4" /> Remove image
+                </Button>
+              )}
+            </div>
+            {!form.cover && (
+              <div className="space-y-2">
+                <p className="text-sm font-medium text-slate-700">Colour</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => set('banner_color', '')}
+                    className={cx(
+                      'rounded-full px-3 py-2 text-xs font-semibold ring-offset-2',
+                      bannerFollowsTheme ? 'bg-slate-900 text-white ring-2 ring-slate-900' : 'bg-white ring-1 ring-slate-300',
+                    )}
+                  >
+                    Match theme
+                  </button>
+                  {PRESET_COLORS.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() => set('banner_color', c)}
+                      className={cx('size-9 rounded-full ring-offset-2 transition', form.banner_color === c ? 'ring-2 ring-slate-900' : 'ring-1 ring-black/10')}
+                      style={{ background: c }}
+                      aria-label={`Banner colour ${c}`}
+                    />
+                  ))}
+                  <label className="ml-1 flex items-center gap-2 text-sm text-slate-600">
+                    <input
+                      type="color"
+                      value={form.banner_color || form.theme_color}
+                      onChange={(e) => set('banner_color', e.target.value)}
+                      className="size-9 cursor-pointer rounded"
+                    />
+                    Custom
+                  </label>
+                </div>
+              </div>
+            )}
+            <p className="text-xs text-slate-500">Images are cropped to a wide 3:1 strip. Landscape photos, logos on a background, or textures work best.</p>
+          </Section>
+
+          {manager && team.length > 1 && (
+            <Section title="Owner">
+              <Field label="Whose card is this?" hint="The owner sees this card and its leads in their own dashboard and phone app.">
+                {(fid) => (
+                  <select id={fid} className={inputClass} value={ownerId ?? user?.id ?? ''} onChange={(e) => setOwnerId(Number(e.target.value))}>
+                    {team
+                      .filter((m) => m.is_active || m.id === ownerId)
+                      .map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.name}
+                          {m.id === user?.id ? ' (me)' : ''}
+                        </option>
+                      ))}
+                  </select>
+                )}
+              </Field>
+            </Section>
+          )}
+
           <Section title="CRM webhook">
             <Field
               label="Webhook URL"
-              hint="Leads from this card's “Share Your Info” form (and scans attributed to this person) are POSTed here as JSON — e.g. a GoHighLevel, Zapier or Make inbound webhook. Leave blank to use the default from Settings."
+              hint="Leads from this card's “Share Your Info” form (and cards its owner scans) are POSTed here as JSON — e.g. a GoHighLevel, Zapier or Make inbound webhook. Leave blank to use your company's webhook from Settings."
             >
               {(fid) => (
                 <div className="flex gap-2">

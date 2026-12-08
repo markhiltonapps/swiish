@@ -4,12 +4,17 @@ import type { AdminCard, Lead } from '../../../shared/types';
 import { telHref } from '../../../shared/util';
 import { Alert, Button, Spinner, cx, inputClass } from '../../components/ui';
 import { api, errorMessage } from '../../lib/api';
+import { useSession } from '../../lib/session';
+import { useTeam } from '../../lib/team';
 
 const PAGE = 50;
 
 export default function LeadsPage() {
+  const { manager } = useSession();
+  const team = useTeam(manager);
   const [cards, setCards] = useState<AdminCard[]>([]);
   const [cardId, setCardId] = useState('');
+  const [userId, setUserId] = useState('');
   const [source, setSource] = useState('');
   const [q, setQ] = useState('');
   const [query, setQuery] = useState('');
@@ -35,10 +40,11 @@ export default function LeadsPage() {
   const params = useMemo(() => {
     const p = new URLSearchParams();
     if (cardId) p.set('card_id', cardId);
+    if (userId) p.set('user_id', userId);
     if (source) p.set('source', source);
     if (query) p.set('q', query);
     return p;
-  }, [cardId, source, query]);
+  }, [cardId, userId, source, query]);
 
   const load = useCallback(() => {
     setData(null);
@@ -63,7 +69,9 @@ export default function LeadsPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">Leads</h1>
-          <p className="text-sm text-slate-500">From “Share Your Info” forms and scanned paper cards.</p>
+          <p className="text-sm text-slate-500">
+            {manager ? 'Everyone’s leads in your company' : 'Your leads'}, from “Share Your Info” forms and scanned paper cards.
+          </p>
         </div>
         <a
           href={`/api/admin/export-leads?${params}`}
@@ -73,8 +81,26 @@ export default function LeadsPage() {
         </a>
       </div>
 
-      <div className="grid gap-2 sm:grid-cols-[1fr_200px_180px]">
+      <div className={cx('grid gap-2', manager ? 'sm:grid-cols-2 lg:grid-cols-[1fr_180px_180px_160px]' : 'sm:grid-cols-[1fr_200px_180px]')}>
         <input className={inputClass} placeholder="Search name, email, company, phone…" value={q} onChange={(e) => setQ(e.target.value)} />
+        {manager && (
+          <select
+            className={inputClass}
+            value={userId}
+            onChange={(e) => {
+              setUserId(e.target.value);
+              setOffset(0);
+            }}
+            aria-label="Person"
+          >
+            <option value="">Everyone</option>
+            {team.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name}
+              </option>
+            ))}
+          </select>
+        )}
         <select
           className={inputClass}
           value={cardId}
@@ -90,7 +116,7 @@ export default function LeadsPage() {
               {c.name}
             </option>
           ))}
-          <option value="none">Unassigned</option>
+          <option value="none">No card</option>
         </select>
         <select
           className={inputClass}
@@ -147,7 +173,8 @@ export default function LeadsPage() {
                   </div>
                   <div className="text-right text-xs text-slate-500">
                     <p>{new Date(l.created_at.replace(' ', 'T') + 'Z').toLocaleString()}</p>
-                    <p>{l.card_name ? `via ${l.card_name}` : 'Unassigned'}</p>
+                    {manager && l.user_name && <p className="font-medium text-slate-700">{l.user_name}</p>}
+                    <p>{l.card_name ? `via ${l.card_name}` : 'No card'}</p>
                     {l.webhook_status && (
                       <p className={l.webhook_status === 'sent' ? 'text-emerald-600' : 'text-red-600'} title={l.webhook_status}>
                         Webhook: {l.webhook_status === 'sent' ? 'sent' : 'failed'}

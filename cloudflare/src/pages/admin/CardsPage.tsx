@@ -4,10 +4,12 @@ import { ExternalLink, Pencil, Plus, QrCode, Trash2 } from 'lucide-react';
 import type { AdminCard } from '../../../shared/types';
 import { Alert, Avatar, Button, Spinner, cx } from '../../components/ui';
 import { api, errorMessage } from '../../lib/api';
+import { useSession } from '../../lib/session';
 
 const QrModal = lazy(() => import('../../components/QrModal'));
 
 export default function CardsPage() {
+  const { manager } = useSession();
   const [cards, setCards] = useState<AdminCard[] | null>(null);
   const [error, setError] = useState('');
   const [qrFor, setQrFor] = useState<AdminCard | null>(null);
@@ -33,7 +35,7 @@ export default function CardsPage() {
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">Team cards</h1>
+          <h1 className="text-2xl font-bold">{manager ? 'Team cards' : 'My cards'}</h1>
           <p className="text-sm text-slate-500">Lifetime views, QR scans, contact saves and leads per card.</p>
         </div>
         <Link to="/admin/cards/new" className="inline-flex shrink-0 items-center whitespace-nowrap gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white">
@@ -46,7 +48,9 @@ export default function CardsPage() {
       ) : cards.length === 0 ? (
         <div className="rounded-3xl bg-white p-10 text-center ring-1 ring-slate-200">
           <p className="font-semibold">No cards yet</p>
-          <p className="mt-1 text-sm text-slate-500">Create the first digital business card for your team.</p>
+          <p className="mt-1 text-sm text-slate-500">
+            {manager ? 'Create the first digital business card for your team.' : 'Create your digital business card.'}
+          </p>
           <Link to="/admin/cards/new" className="mt-4 inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white">
             <Plus className="size-4" /> Create a card
           </Link>
@@ -62,7 +66,10 @@ export default function CardsPage() {
                     {c.name} {!c.is_active && <span className="ml-1 rounded bg-slate-200 px-1.5 py-0.5 text-[10px] uppercase">Off</span>}
                   </p>
                   <p className="truncate text-sm text-slate-500">{[c.title, c.company].filter(Boolean).join(' · ') || '—'}</p>
-                  <p className="truncate font-mono text-xs text-slate-400">/c/{c.slug}</p>
+                  <p className="truncate font-mono text-xs text-slate-400">
+                    /c/{c.slug}
+                    {manager && c.owner_name && <span className="font-sans"> · {c.owner_name}</span>}
+                  </p>
                 </div>
                 <span className="size-4 shrink-0 rounded-full ring-1 ring-black/10" style={{ background: c.theme_color }} />
               </div>

@@ -18,6 +18,7 @@ export default function CardView({ card, preview, onShareInfo, onShowQr }: Props
   const onBrand = readableTextColor(card.theme_color);
   const style = { '--brand': card.theme_color, '--on-brand': onBrand } as CSSProperties;
   const subtitle = [card.title, card.company].filter(Boolean).join(' · ');
+  const banner = card.banner_color || card.theme_color;
   const mapsUrl = card.address ? `https://maps.google.com/?q=${encodeURIComponent(card.address)}` : '';
 
   const surface = dark ? 'bg-slate-900 ring-white/10' : 'bg-white ring-slate-200';
@@ -28,8 +29,12 @@ export default function CardView({ card, preview, onShareInfo, onShowQr }: Props
     <div style={style} className={cx('min-h-full', dark ? 'bg-slate-950 text-white' : 'bg-slate-100 text-slate-900')}>
       <div className="mx-auto max-w-md pb-10">
         <div
-          className="h-36 sm:rounded-b-3xl"
-          style={{ background: `linear-gradient(135deg, ${card.theme_color} 0%, color-mix(in srgb, ${card.theme_color} 70%, #000) 100%)` }}
+          className="h-36 bg-cover bg-center sm:rounded-b-3xl"
+          style={
+            card.cover_url
+              ? { backgroundImage: `url("${card.cover_url}")` }
+              : { background: `linear-gradient(135deg, ${banner} 0%, color-mix(in srgb, ${banner} 70%, #000) 100%)` }
+          }
         />
         <div className="-mt-16 px-5 text-center">
           <Avatar

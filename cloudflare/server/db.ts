@@ -17,6 +17,11 @@ export interface CardRow {
   theme_color: string;
   theme_mode: string;
   webhook_url: string | null;
+  banner_color: string | null;
+  cover: string | null;
+  account_id: number | null;
+  owner_user_id: number | null;
+  owner_name?: string | null;
   is_active: number;
   view_count: number;
   scan_count: number;
@@ -41,6 +46,12 @@ export function photoUrl(row: Pick<CardRow, 'slug' | 'photo' | 'updated_at'>): s
   return row.photo;
 }
 
+export function coverUrl(row: Pick<CardRow, 'slug' | 'cover' | 'updated_at'>): string {
+  if (!row.cover) return '';
+  if (row.cover.startsWith('data:')) return `/api/cover/${row.slug}?v=${encodeURIComponent(row.updated_at)}`;
+  return row.cover;
+}
+
 export function toPublicCard(row: CardRow): PublicCard {
   return {
     slug: row.slug,
@@ -57,6 +68,8 @@ export function toPublicCard(row: CardRow): PublicCard {
     socials: parseSocials(row.socials),
     theme_color: row.theme_color,
     theme_mode: (row.theme_mode === 'dark' ? 'dark' : 'light') as ThemeMode,
+    banner_color: row.banner_color ?? '',
+    cover_url: coverUrl(row),
   };
 }
 
@@ -64,7 +77,10 @@ export function toAdminCard(row: CardRow): AdminCard {
   return {
     ...toPublicCard(row),
     id: row.id,
+    owner_user_id: row.owner_user_id,
+    owner_name: row.owner_name ?? null,
     photo: row.photo ?? '',
+    cover: row.cover ?? '',
     webhook_url: row.webhook_url ?? '',
     is_active: row.is_active === 1,
     view_count: row.view_count,
@@ -76,7 +92,14 @@ export function toAdminCard(row: CardRow): AdminCard {
   };
 }
 
-export const CARD_LIST_SQL = `SELECT c.*, (SELECT COUNT(*) FROM leads l WHERE l.card_id = c.id) AS lead_count FROM cards c`;
+export const CARD_LIST_SQL = `SELECT c.*, u.name AS owner_name,
+  (SELECT COUNT(*) FROM leads l WHERE l.card_id = c.id) AS lead_count
+  FROM cards c LEFT JOIN users u ON u.id = c.owner_user_id`;
+
+/** One card with its owner name and lead count, limited to a scope clause from cardScope(). */
+export async function loadCard(db: D1Database, id: number, scope: { sql: string; binds: number[] }): Promise<CardRow | null> {
+  return db.prepare(`${CARD_LIST_SQL} WHERE c.id = ? AND ${scope.sql}`).bind(id, ...scope.binds).first<CardRow>();
+}
 
 export async function getActiveCardBySlug(db: D1Database, slug: string): Promise<CardRow | null> {
   return db.prepare('SELECT * FROM cards WHERE slug = ? AND is_active = 1').bind(slug.toLowerCase()).first<CardRow>();
@@ -116,15 +139,13 @@ export async function bumpStats(db: D1Database, cardId: number, d: StatDelta): P
   await db.batch(stmts);
 }
 
-export interface LeadRow extends Omit<Lead, 'card_name' | 'card_slug'> {
-  card_name: string | null;
-  card_slug: string | null;
+export interface LeadRow extends Lead {
   ip_hash?: string | null;
 }
 
-export const LEAD_SELECT = `SELECT l.id, l.card_id, l.source, l.name, l.title, l.company, l.phone, l.email, l.website,
-  l.address, l.notes, l.webhook_status, l.created_at, c.name AS card_name, c.slug AS card_slug
-  FROM leads l LEFT JOIN cards c ON c.id = l.card_id`;
+export const LEAD_SELECT = `SELECT l.id, l.card_id, l.user_id, l.source, l.name, l.title, l.company, l.phone, l.email, l.website,
+  l.address, l.notes, l.webhook_status, l.created_at, c.name AS card_name, c.slug AS card_slug, u.name AS user_name
+  FROM leads l LEFT JOIN cards c ON c.id = l.card_id LEFT JOIN users u ON u.id = l.user_id`;
 
 export function toLead(row: LeadRow): Lead {
   return {
@@ -132,6 +153,8 @@ export function toLead(row: LeadRow): Lead {
     card_id: row.card_id,
     card_name: row.card_name,
     card_slug: row.card_slug,
+    user_id: row.user_id,
+    user_name: row.user_name,
     source: row.source,
     name: row.name ?? '',
     title: row.title ?? '',

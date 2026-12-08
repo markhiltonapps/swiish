@@ -1,8 +1,10 @@
-// GET /api/admin/analytics?days=30&card_id= — daily views / scans / vCard saves / leads.
+// GET /api/admin/analytics?days=30&card_id= — daily views / scans / vCard saves / leads for the cards this person may see.
 import type { DailyStat } from '../../../shared/types';
+import { cardScope, requireUser } from '../../../server/auth';
 import { handle, json } from '../../../server/http';
 
 export const onRequestGet = handle(async (ctx) => {
+  const scope = cardScope(await requireUser(ctx));
   const url = new URL(ctx.request.url);
   const days = Math.min(Math.max(Number(url.searchParams.get('days')) || 30, 1), 365);
   const cardId = Number(url.searchParams.get('card_id')) || null;
@@ -10,9 +12,10 @@ export const onRequestGet = handle(async (ctx) => {
   const { results } = await ctx.env.DB.prepare(
     `SELECT day, SUM(views) AS views, SUM(scans) AS scans, SUM(vcards) AS vcards, SUM(leads) AS leads
      FROM daily_stats WHERE day >= ? ${cardId ? 'AND card_id = ?' : ''}
+       AND card_id IN (SELECT c.id FROM cards c WHERE ${scope.sql})
      GROUP BY day ORDER BY day`,
   )
-    .bind(...(cardId ? [since, cardId] : [since]))
+    .bind(...(cardId ? [since, cardId] : [since]), ...scope.binds)
     .all<DailyStat>();
   // Fill gaps so the client gets one row per day.
   const byDay = new Map(results.map((r) => [r.day, r]));

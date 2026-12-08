@@ -15,6 +15,8 @@ const CardEditor = lazy(() => import('./pages/admin/CardEditor'));
 const LeadsPage = lazy(() => import('./pages/admin/LeadsPage'));
 const AnalyticsPage = lazy(() => import('./pages/admin/AnalyticsPage'));
 const SettingsPage = lazy(() => import('./pages/admin/SettingsPage'));
+const TeamPage = lazy(() => import('./pages/admin/TeamPage'));
+const AccountsPage = lazy(() => import('./pages/admin/AccountsPage'));
 
 export default function App() {
   return (
@@ -36,6 +38,8 @@ export default function App() {
                   <Route path="cards/:id" element={<CardEditor />} />
                   <Route path="leads" element={<LeadsPage />} />
                   <Route path="analytics" element={<AnalyticsPage />} />
+                  <Route path="team" element={<TeamPage />} />
+                  <Route path="accounts" element={<AccountsPage />} />
                   <Route path="settings" element={<SettingsPage />} />
                 </Route>
                 <Route path="*" element={<NotFound />} />

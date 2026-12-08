@@ -28,6 +28,7 @@ export const onRequestPost = handle(async (ctx) => {
     .first<{ n: number }>();
   if ((recent?.n ?? 0) >= MAX_PER_WINDOW) throw new HttpError(429, 'Too many submissions. Please try again later.');
 
-  await saveLead(ctx, { source: 'exchange', contact, card, ipHash });
+  // The lead belongs to whoever owns the card.
+  await saveLead(ctx, { source: 'exchange', contact, card, ipHash, accountId: card.account_id, userId: card.owner_user_id });
   return json({ ok: true }, { status: 201 });
 });

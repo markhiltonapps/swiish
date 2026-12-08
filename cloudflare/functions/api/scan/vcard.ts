@@ -2,12 +2,12 @@
 // A real form navigation (rather than a blob URL) is what iOS Safari needs to open the
 // native "Create New Contact" sheet.
 import { buildVCard, vcardFilename } from '../../../shared/vcard';
-import { requireRole } from '../../../server/auth';
+import { requireUser } from '../../../server/auth';
 import { HttpError, VCARD_TYPE, download, handle } from '../../../server/http';
 import { sanitizeContact } from '../../../server/validate';
 
 export const onRequestPost = handle(async (ctx) => {
-  await requireRole(ctx, 'scanner');
+  await requireUser(ctx);
   const len = Number(ctx.request.headers.get('Content-Length') ?? '0');
   if (len > 32 * 1024) throw new HttpError(413, 'Request is too large');
   const form = await ctx.request.formData();

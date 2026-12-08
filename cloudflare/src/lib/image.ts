@@ -25,20 +25,27 @@ function readAsDataUrl(file: Blob): Promise<string> {
 
 /**
  * Downscales a photo to fit `maxSize` (longest side) and re-encodes it as JPEG.
- * With `square`, the image is center-cropped to a square first (profile photos).
+ * With `square`, the image is center-cropped to a square first (profile photos);
+ * with `aspect` (width ÷ height), to that shape (banner images).
  * Browsers apply EXIF orientation when drawing, so phone photos come out upright.
  */
-export async function resizeImage(file: Blob, opts: { maxSize: number; quality?: number; square?: boolean }): Promise<string> {
+export async function resizeImage(file: Blob, opts: { maxSize: number; quality?: number; square?: boolean; aspect?: number }): Promise<string> {
   const img = await loadImage(file);
   let sx = 0;
   let sy = 0;
   let sw = img.naturalWidth;
   let sh = img.naturalHeight;
-  if (opts.square) {
-    const side = Math.min(sw, sh);
-    sx = (sw - side) / 2;
-    sy = (sh - side) / 2;
-    sw = sh = side;
+  const aspect = opts.square ? 1 : opts.aspect;
+  if (aspect) {
+    if (sw / sh > aspect) {
+      const w = sh * aspect;
+      sx = (sw - w) / 2;
+      sw = w;
+    } else {
+      const h = sw / aspect;
+      sy = (sh - h) / 2;
+      sh = h;
+    }
   }
   const scale = Math.min(1, opts.maxSize / Math.max(sw, sh));
   const canvas = document.createElement('canvas');

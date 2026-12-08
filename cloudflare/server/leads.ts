@@ -10,6 +10,16 @@ export interface LeadCardRef {
   webhook_url: string | null;
 }
 
+/** Card webhook, then the account's webhook, then the pre-setup global default. */
+export async function resolveWebhook(db: D1Database, accountId: number | null, cardWebhook: string | null): Promise<string> {
+  if (cardWebhook) return cardWebhook;
+  if (accountId) {
+    const row = await db.prepare('SELECT webhook_url FROM accounts WHERE id = ?').bind(accountId).first<{ webhook_url: string | null }>();
+    return row?.webhook_url ?? '';
+  }
+  return getSetting(db, 'default_webhook_url');
+}
+
 export function buildWebhookPayload(
   leadId: number,
   source: LeadSource,
@@ -56,20 +66,29 @@ export async function postWebhook(url: string, payload: unknown): Promise<string
 
 /**
  * Stores a lead, bumps the card's lead counter and (in the background) delivers the webhook.
- * The webhook is the card's own URL, falling back to the default URL from Settings.
+ * The webhook is the card's own URL, falling back to the account's URL.
  */
 export async function saveLead(
   ctx: Ctx,
-  opts: { source: LeadSource; contact: ContactInfo; card: LeadCardRef | null; ipHash: string | null },
+  opts: {
+    source: LeadSource;
+    contact: ContactInfo;
+    card: LeadCardRef | null;
+    ipHash: string | null;
+    accountId: number | null;
+    userId: number | null;
+  },
 ): Promise<{ id: number; webhook: boolean }> {
   const { DB } = ctx.env;
-  const { source, contact, card, ipHash } = opts;
+  const { source, contact, card, ipHash, accountId, userId } = opts;
   const result = await DB.prepare(
-    `INSERT INTO leads (card_id, source, name, title, company, phone, email, website, address, notes, ip_hash)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO leads (card_id, account_id, user_id, source, name, title, company, phone, email, website, address, notes, ip_hash)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   )
     .bind(
       card?.id ?? null,
+      accountId,
+      userId,
       source,
       contact.name,
       contact.title,
@@ -85,7 +104,7 @@ export async function saveLead(
   const id = Number(result.meta.last_row_id);
   if (card) await bumpStats(DB, card.id, { leads: 1 });
 
-  const url = card?.webhook_url || (await getSetting(DB, 'default_webhook_url'));
+  const url = await resolveWebhook(DB, accountId, card?.webhook_url ?? null);
   if (url) {
     const payload = buildWebhookPayload(id, source, contact, card, new URL(ctx.request.url).origin);
     ctx.waitUntil(

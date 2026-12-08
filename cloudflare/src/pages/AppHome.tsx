@@ -1,22 +1,23 @@
 import { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ExternalLink, LayoutDashboard, LogOut, QrCode, ScanLine, Share2, Smartphone, X } from 'lucide-react';
-import LoginForm from '../components/LoginForm';
-import { Avatar, Button, FullPageSpinner, Spinner, inputClass } from '../components/ui';
+import AuthGate from '../components/AuthGate';
+import { Avatar, Button, Spinner, inputClass } from '../components/ui';
 import { isIos, isStandalone, useInstallPrompt } from '../lib/install';
 import { useMyCard } from '../lib/myCard';
 import { isAuthError, useSession } from '../lib/session';
 
 /** The installed app's home screen: My QR, Scan a card, Admin. */
 export default function AppHome() {
-  const { loading, role } = useSession();
-  if (loading) return <FullPageSpinner />;
-  if (!role) return <LoginForm title="Sign in" subtitle="Use your admin password or team PIN." pinMode />;
-  return <Hub />;
+  return (
+    <AuthGate subtitle="Sign in with your email and password.">
+      <Hub />
+    </AuthGate>
+  );
 }
 
 function Hub() {
-  const { role, appName, logout } = useSession();
+  const { user, account, manager, appName, logout } = useSession();
   const onAuthError = useCallback((err: unknown) => isAuthError(err) && logout(), [logout]);
   const { cards, card, setSlug } = useMyCard(onAuthError);
 
@@ -35,7 +36,10 @@ function Hub() {
   return (
     <div className="mx-auto min-h-screen max-w-md px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-10">
       <header className="flex items-center justify-between py-2">
-        <h1 className="text-xl font-bold">{appName}</h1>
+        <div className="min-w-0">
+          <h1 className="truncate text-xl font-bold">{account?.name || appName}</h1>
+          <p className="truncate text-xs text-slate-500">Signed in as {user?.name}</p>
+        </div>
         <button onClick={logout} className="rounded-lg p-2 text-slate-500 hover:bg-white" aria-label="Sign out">
           <LogOut className="size-5" />
         </button>
@@ -49,11 +53,9 @@ function Hub() {
         ) : cards.length === 0 ? (
           <p className="text-sm text-slate-300">
             No cards yet.{' '}
-            {role === 'admin' && (
-              <Link to="/admin/cards/new" className="font-semibold text-white underline">
-                Create your card
-              </Link>
-            )}
+            <Link to="/admin/cards/new" className="font-semibold text-white underline">
+              Create your card
+            </Link>
           </p>
         ) : (
           <>
@@ -122,17 +124,17 @@ function Hub() {
             <span className="block text-sm text-slate-500">Photo → contact or CRM lead</span>
           </span>
         </Link>
-        {role === 'admin' && (
-          <Link to="/admin" className={tile}>
-            <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-sky-100 text-sky-700">
-              <LayoutDashboard className="size-6" />
+        <Link to="/admin" className={tile}>
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-sky-100 text-sky-700">
+            <LayoutDashboard className="size-6" />
+          </span>
+          <span>
+            <span className="block font-semibold">Dashboard</span>
+            <span className="block text-sm text-slate-500">
+              {manager ? 'Team cards, leads, analytics and people' : 'My cards, leads and analytics'}
             </span>
-            <span>
-              <span className="block font-semibold">Admin</span>
-              <span className="block text-sm text-slate-500">Cards, leads and analytics</span>
-            </span>
-          </Link>
-        )}
+          </span>
+        </Link>
       </div>
     </div>
   );

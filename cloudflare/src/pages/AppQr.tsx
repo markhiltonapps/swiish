@@ -1,7 +1,7 @@
 import { useCallback, useEffect } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
-import LoginForm from '../components/LoginForm';
+import AuthGate from '../components/AuthGate';
 import QrPanel from '../components/QrPanel';
 import { FullPageSpinner } from '../components/ui';
 import { useMyCard } from '../lib/myCard';
@@ -9,10 +9,11 @@ import { isAuthError, useSession } from '../lib/session';
 
 /** Full-screen "My QR" view for showing to someone across the table. */
 export default function AppQr() {
-  const { loading, role } = useSession();
-  if (loading) return <FullPageSpinner />;
-  if (!role) return <LoginForm title="Sign in" subtitle="Use your admin password or team PIN." pinMode />;
-  return <QrScreen />;
+  return (
+    <AuthGate subtitle="Sign in with your email and password.">
+      <QrScreen />
+    </AuthGate>
+  );
 }
 
 function QrScreen() {

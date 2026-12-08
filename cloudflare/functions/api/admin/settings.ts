@@ -1,24 +1,32 @@
-// GET/PUT /api/admin/settings
-import type { Settings } from '../../../shared/types';
-import { getSetting, setSetting } from '../../../server/db';
+// GET /api/admin/settings — account settings (everyone signed in).
+// PUT /api/admin/settings { account_name, webhook_url } — owners and admins only.
+import { isManager, type Settings } from '../../../shared/types';
+import { requireUser, type AuthUser } from '../../../server/auth';
 import { handle, json, readJson } from '../../../server/http';
 import { ocrProvider } from '../../../server/ocr';
-import { webhookUrl } from '../../../server/validate';
+import { personName, webhookUrl } from '../../../server/validate';
 import type { Ctx } from '../../../server/env';
 
-async function load(ctx: Ctx): Promise<Settings> {
+async function load(ctx: Ctx, user: AuthUser): Promise<Settings> {
+  const account = await ctx.env.DB.prepare('SELECT name, webhook_url FROM accounts WHERE id = ?')
+    .bind(user.account_id)
+    .first<{ name: string; webhook_url: string | null }>();
   return {
-    default_webhook_url: await getSetting(ctx.env.DB, 'default_webhook_url'),
+    account_name: account?.name ?? '',
+    webhook_url: account?.webhook_url ?? '',
+    can_edit: isManager(user.role),
     ocr_provider: ocrProvider(ctx.env),
-    scan_pin_enabled: Boolean(ctx.env.SCAN_PIN),
     app_name: ctx.env.APP_NAME || 'Digital Cards',
   };
 }
 
-export const onRequestGet = handle(async (ctx) => json(await load(ctx)));
+export const onRequestGet = handle(async (ctx) => json(await load(ctx, await requireUser(ctx))));
 
 export const onRequestPut = handle(async (ctx) => {
+  const user = await requireUser(ctx, { manager: true });
   const body = await readJson(ctx.request, 8 * 1024);
-  await setSetting(ctx.env.DB, 'default_webhook_url', webhookUrl(body.default_webhook_url));
-  return json(await load(ctx));
+  await ctx.env.DB.prepare('UPDATE accounts SET name = ?, webhook_url = ? WHERE id = ?')
+    .bind(personName(body.account_name, 'Company name'), webhookUrl(body.webhook_url) || null, user.account_id)
+    .run();
+  return json(await load(ctx, user));
 });

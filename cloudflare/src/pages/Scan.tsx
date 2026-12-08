@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Camera, CheckCircle2, ChevronLeft, ImagePlus, LogOut, RefreshCw, Send, UserPlus } from 'lucide-react';
 import { EMPTY_CONTACT, type ContactInfo } from '../../shared/types';
-import LoginForm from '../components/LoginForm';
-import { Alert, Button, Field, FullPageSpinner, TextArea, TextInput, inputClass } from '../components/ui';
+import AuthGate from '../components/AuthGate';
+import { Alert, Button, TextArea, TextInput } from '../components/ui';
 import { api, errorMessage } from '../lib/api';
 import { prepareScanImage } from '../lib/image';
 import { isAuthError, useSession } from '../lib/session';
@@ -22,33 +22,23 @@ const FIELDS: { key: keyof ContactInfo; label: string; type?: string; multiline?
 ];
 
 export default function Scan() {
-  const { loading, role, logout } = useSession();
-  if (loading) return <FullPageSpinner />;
-  if (!role) return <LoginForm title="Card scanner" subtitle="Enter your team PIN to scan business cards." pinMode />;
-  return <Scanner onLogout={logout} isAdmin={role === 'admin'} />;
+  return (
+    <AuthGate subtitle="Sign in to scan business cards.">
+      <Scanner />
+    </AuthGate>
+  );
 }
 
-function Scanner({ onLogout, isAdmin }: { onLogout: () => void; isAdmin: boolean }) {
+function Scanner() {
+  const { logout: onLogout } = useSession();
   const cameraInput = useRef<HTMLInputElement>(null);
   const uploadInput = useRef<HTMLInputElement>(null);
   const [stage, setStage] = useState<Stage>('capture');
   const [image, setImage] = useState('');
   const [contact, setContact] = useState<ContactInfo>(EMPTY_CONTACT);
-  const [cards, setCards] = useState<{ id: number; name: string }[]>([]);
-  const [cardId, setCardId] = useState(() => localStorage.getItem('scan:card') ?? '');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [savedInfo, setSavedInfo] = useState<{ webhook: boolean } | null>(null);
-
-  useEffect(() => {
-    api<{ cards: { id: number; name: string }[] }>('/api/scan/cards')
-      .then((d) => setCards(d.cards))
-      .catch((err) => isAuthError(err) && onLogout());
-  }, [onLogout]);
-
-  useEffect(() => {
-    localStorage.setItem('scan:card', cardId);
-  }, [cardId]);
 
   const onFile = async (file: File | undefined) => {
     if (!file) return;
@@ -101,7 +91,7 @@ function Scanner({ onLogout, isAdmin }: { onLogout: () => void; isAdmin: boolean
     setError('');
     try {
       const res = await api<{ id: number; webhook: boolean }>('/api/scan/leads', {
-        body: { contact, card_id: cardId ? Number(cardId) : null },
+        body: { contact },
       });
       setSavedInfo(res);
       setStage('saved');
@@ -123,11 +113,9 @@ function Scanner({ onLogout, isAdmin }: { onLogout: () => void; isAdmin: boolean
           <h1 className="text-lg font-bold">Scan a card</h1>
         </div>
         <div className="flex items-center gap-1">
-          {isAdmin && (
-            <Link to="/admin" className="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-white">
-              Admin
-            </Link>
-          )}
+          <Link to="/admin/leads" className="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-white">
+            My leads
+          </Link>
           <button onClick={onLogout} className="rounded-lg p-2 text-slate-500 hover:bg-white" aria-label="Sign out">
             <LogOut className="size-5" />
           </button>
@@ -192,20 +180,6 @@ function Scanner({ onLogout, isAdmin }: { onLogout: () => void; isAdmin: boolean
                     onChange={(e) => setContact({ ...contact, [f.key]: e.target.value })}
                   />
                 ),
-              )}
-              {cards.length > 0 && (
-                <Field label="Met by" hint="Attributes the lead to a team member and uses their card's CRM webhook.">
-                  {(id) => (
-                    <select id={id} className={inputClass} value={cardId} onChange={(e) => setCardId(e.target.value)}>
-                      <option value="">— Not assigned —</option>
-                      {cards.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                </Field>
               )}
             </div>
             <div className="space-y-3">

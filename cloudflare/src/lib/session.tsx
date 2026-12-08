@@ -1,49 +1,98 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import type { Role } from '../../shared/types';
+import { isManager, type SessionAccount, type SessionUser } from '../../shared/types';
 import { api, ApiError } from './api';
+
+interface SessionPayload {
+  user: SessionUser | null;
+  account?: SessionAccount;
+  needs_setup?: boolean;
+  app_name?: string;
+}
+
+export interface SetupInput {
+  admin_password: string;
+  account_name: string;
+  name: string;
+  email: string;
+  password: string;
+}
 
 interface SessionState {
   loading: boolean;
-  role: Role | null;
+  user: SessionUser | null;
+  account: SessionAccount | null;
+  /** Owner or admin of the account. */
+  manager: boolean;
+  needsSetup: boolean;
   appName: string;
-  login: (password: string) => Promise<Role>;
+  login: (email: string, password: string) => Promise<void>;
+  setup: (input: SetupInput) => Promise<void>;
+  changePassword: (current: string, next: string) => Promise<void>;
   logout: () => Promise<void>;
+  refresh: () => Promise<void>;
 }
 
 const SessionContext = createContext<SessionState | null>(null);
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
-  const [role, setRole] = useState<Role | null>(null);
+  const [user, setUser] = useState<SessionUser | null>(null);
+  const [account, setAccount] = useState<SessionAccount | null>(null);
+  const [needsSetup, setNeedsSetup] = useState(false);
   const [appName, setAppName] = useState('Digital Cards');
 
-  useEffect(() => {
-    fetch('/api/auth/me', { credentials: 'same-origin' })
-      .then((r) => r.json().catch(() => ({})))
-      .then((d: { role?: Role | null; app_name?: string }) => {
-        setRole(d.role ?? null);
-        if (d.app_name) setAppName(d.app_name);
-      })
-      .catch(() => setRole(null))
-      .finally(() => setLoading(false));
+  const apply = useCallback((d: SessionPayload) => {
+    setUser(d.user ?? null);
+    setAccount(d.account ?? null);
+    setNeedsSetup(Boolean(d.needs_setup));
+    if (d.app_name) setAppName(d.app_name);
   }, []);
+
+  const refresh = useCallback(async () => {
+    try {
+      const res = await fetch('/api/auth/me', { credentials: 'same-origin' });
+      apply((await res.json().catch(() => ({ user: null }))) as SessionPayload);
+    } catch {
+      setUser(null);
+    } finally {
+      setLoading(false);
+    }
+  }, [apply]);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
 
   useEffect(() => {
     document.title = appName;
   }, [appName]);
 
-  const login = useCallback(async (password: string) => {
-    const d = await api<{ role: Role }>('/api/auth/login', { body: { password } });
-    setRole(d.role);
-    return d.role;
-  }, []);
+  const login = useCallback(
+    async (email: string, password: string) => apply(await api<SessionPayload>('/api/auth/login', { body: { email, password } })),
+    [apply],
+  );
+
+  const setup = useCallback(async (input: SetupInput) => apply(await api<SessionPayload>('/api/auth/setup', { body: input })), [apply]);
+
+  const changePassword = useCallback(
+    async (current: string, next: string) =>
+      apply(await api<SessionPayload>('/api/auth/password', { method: 'PUT', body: { current_password: current, new_password: next } })),
+    [apply],
+  );
 
   const logout = useCallback(async () => {
     await api('/api/auth/logout', { method: 'POST' }).catch(() => undefined);
-    setRole(null);
+    setUser(null);
+    setAccount(null);
   }, []);
 
-  return <SessionContext.Provider value={{ loading, role, appName, login, logout }}>{children}</SessionContext.Provider>;
+  return (
+    <SessionContext.Provider
+      value={{ loading, user, account, manager: isManager(user?.role), needsSetup, appName, login, setup, changePassword, logout, refresh }}
+    >
+      {children}
+    </SessionContext.Provider>
+  );
 }
 
 export function useSession(): SessionState {
@@ -52,7 +101,7 @@ export function useSession(): SessionState {
   return ctx;
 }
 
-/** Call from data loaders: a 401 means the session expired. */
+/** Call from data loaders: a 401 means the session expired or was signed out elsewhere. */
 export function isAuthError(err: unknown): boolean {
-  return err instanceof ApiError && (err.status === 401 || err.status === 403);
+  return err instanceof ApiError && err.status === 401;
 }

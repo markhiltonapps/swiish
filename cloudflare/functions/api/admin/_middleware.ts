@@ -1,11 +1,11 @@
-// Every /api/admin/* route requires an admin session.
-import { requireRole } from '../../../server/auth';
+// Every /api/admin/* route needs a signed-in person; each route limits data to what that person may see.
+import { requireUser } from '../../../server/auth';
 import { HttpError, errorResponse } from '../../../server/http';
 import type { Env } from '../../../server/env';
 
 export const onRequest: PagesFunction<Env> = async (ctx) => {
   try {
-    await requireRole(ctx, 'admin');
+    await requireUser(ctx);
   } catch (err) {
     if (err instanceof HttpError) return errorResponse(err.status, err.message);
     throw err;

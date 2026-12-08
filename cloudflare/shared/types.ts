@@ -1,7 +1,8 @@
 // Types shared by the React app (src/) and the Pages Functions (functions/, server/).
 
 export type ThemeMode = 'light' | 'dark';
-export type Role = 'admin' | 'scanner';
+/** owner: runs the account; admin: manages people, sees everyone's contacts; member: only their own. */
+export type Role = 'owner' | 'admin' | 'member';
 export type LeadSource = 'exchange' | 'scan';
 
 export interface SocialLink {
@@ -25,6 +26,10 @@ export interface PublicCard {
   socials: SocialLink[];
   theme_color: string;
   theme_mode: ThemeMode;
+  /** Banner colour; '' follows theme_color. */
+  banner_color: string;
+  /** Banner image; '' shows the colour. */
+  cover_url: string;
 }
 
 /** Editable card fields (admin create/update payload). */
@@ -43,13 +48,18 @@ export interface CardInput {
   socials: SocialLink[];
   theme_color: string;
   theme_mode: ThemeMode;
+  banner_color: string; // '#rrggbb' or '' to follow theme_color
+  cover: string; // banner image: data: URL, https URL or ''
   webhook_url: string;
   is_active: boolean;
 }
 
 export interface AdminCard extends CardInput {
   id: number;
+  owner_user_id: number | null;
+  owner_name: string | null;
   photo_url: string;
+  cover_url: string;
   view_count: number;
   scan_count: number;
   vcard_count: number;
@@ -75,6 +85,8 @@ export interface Lead extends ContactInfo {
   card_id: number | null;
   card_name: string | null;
   card_slug: string | null;
+  user_id: number | null;
+  user_name: string | null;
   source: LeadSource;
   webhook_status: string | null;
   created_at: string;
@@ -89,11 +101,53 @@ export interface DailyStat {
 }
 
 export interface Settings {
-  default_webhook_url: string;
+  account_name: string;
+  webhook_url: string;
+  can_edit: boolean;
   ocr_provider: 'gemini' | 'openai' | null;
-  scan_pin_enabled: boolean;
   app_name: string;
 }
+
+/** The signed-in person, as returned by /api/auth/me. */
+export interface SessionUser {
+  id: number;
+  name: string;
+  email: string;
+  role: Role;
+  is_platform_admin: boolean;
+  must_change_password: boolean;
+}
+
+export interface SessionAccount {
+  id: number;
+  name: string;
+}
+
+export interface TeamMember {
+  id: number;
+  name: string;
+  email: string;
+  role: Role;
+  is_active: boolean;
+  must_change_password: boolean;
+  last_login_at: string | null;
+  created_at: string;
+  card_count: number;
+  lead_count: number;
+}
+
+export interface AccountSummary {
+  id: number;
+  name: string;
+  owner_name: string | null;
+  owner_email: string | null;
+  user_count: number;
+  card_count: number;
+  lead_count: number;
+  created_at: string;
+}
+
+export const isManager = (role: Role | null | undefined): boolean => role === 'owner' || role === 'admin';
 
 export const EMPTY_CONTACT: ContactInfo = {
   name: '',

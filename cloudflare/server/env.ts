@@ -1,8 +1,8 @@
 export interface Env {
   DB: D1Database;
   ASSETS: Fetcher;
+  /** Used once for first-run setup, and for account recovery. */
   ADMIN_PASSWORD?: string;
-  SCAN_PIN?: string;
   SESSION_SECRET?: string;
   GEMINI_API_KEY?: string;
   GEMINI_MODEL?: string;

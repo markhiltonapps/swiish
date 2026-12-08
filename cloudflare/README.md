@@ -11,8 +11,8 @@ A mobile-first digital business card app (Blinq-style) that runs entirely on Clo
 | **Save to Contacts** | `GET /api/vcard/:slug` returns a vCard 3.0 `.vcf` (with photo) that iOS and Android open in the native "add contact" sheet. |
 | **Share My QR** | QR code for the card URL, with a toggle to encode the direct `.vcf` download instead. Copy link / native share / PNG download. |
 | **Share Your Info** | Visitors send their name, phone, email, company and notes back. Saved to D1 and POSTed to the card's CRM webhook (e.g. GoHighLevel). Honeypot + per-IP rate limit. |
-| `/scan` | Paper card scanner (admin password or `SCAN_PIN`). Snap a photo → AI vision OCR (Gemini by default, OpenAI optional) → editable review form → **Download .vcf to Phone** or **Save to Leads & Send to CRM Webhook**. |
-| `/admin` | Password-protected dashboard: create/edit/delete team cards with live preview, analytics (views, QR scans, contact saves, leads – lifetime and daily), leads list with search/filters, CSV export, webhook settings + test button. |
+| `/scan` | Paper card scanner (any signed-in person; the lead is theirs). Snap a photo → AI vision OCR (Gemini by default, OpenAI optional) → editable review form → **Download .vcf to Phone** or **Save to Leads & Send to CRM Webhook**. |
+| `/admin` | Dashboard (email + password login): create/edit/delete cards with live preview and banner colour or image, team and roles, analytics (views, QR scans, contact saves, leads – lifetime and daily), leads list with search/filters, CSV export, webhook settings + test button. |
 
 Analytics: a view is counted once per browser session (by the browser, so link-preview bots don't inflate it). QR codes carry `?src=qr`, so QR scans are counted separately. Every `.vcf` download is counted as a contact save.
 
@@ -27,7 +27,8 @@ cloudflare/
 ├── shared/               code shared by browser + server (types, vCard builder)
 ├── src/                  React + Tailwind frontend (Vite)
 ├── public/               static files (_headers, favicon, robots.txt)
-├── schema.sql            D1 schema
+├── migrations/           D1 schema, applied in order by `wrangler d1 migrations apply`
+├── tests/                end-to-end isolation test (see below)
 ├── wrangler.toml         Pages + D1 configuration
 └── .dev.vars.example     local secrets template
 ```
@@ -48,12 +49,13 @@ npm install
 ## 2. Run locally
 
 ```bash
-cp .dev.vars.example .dev.vars        # then edit ADMIN_PASSWORD, SCAN_PIN, GEMINI_API_KEY
-npm run db:local                      # = npx wrangler d1 execute DB --local --file=schema.sql
+cp .dev.vars.example .dev.vars        # then edit ADMIN_PASSWORD, OPENAI_API_KEY or GEMINI_API_KEY
+npm run db:local                      # = npx wrangler d1 migrations apply DB --local
 npm run preview                       # builds, then serves app + functions + local D1 on http://localhost:8788
 ```
 
-Open <http://localhost:8788/admin>, sign in with `ADMIN_PASSWORD`, create a card, then open `/c/<slug>`.
+Open <http://localhost:8788/app>. The first visit shows a one-time setup form: enter `ADMIN_PASSWORD`, your company,
+name, email and a password. Then create a card and open `/c/<slug>`.
 
 For frontend work with hot reload run `npm run build` once, then `npm run dev`: Vite serves the UI on
 <http://localhost:5173> and proxies `/api` to `wrangler pages dev` on :8788.
@@ -76,7 +78,7 @@ npx wrangler d1 create digital-cards-db
 Create the tables in the remote database:
 
 ```bash
-npx wrangler d1 execute digital-cards-db --remote --file=schema.sql
+npx wrangler d1 migrations apply DB --remote
 ```
 
 Create the Pages project (the name must match `name` in `wrangler.toml`):
@@ -95,11 +97,7 @@ npx wrangler pages secret put ADMIN_PASSWORD --project-name digital-cards
 npx wrangler pages secret put GEMINI_API_KEY --project-name digital-cards
 ```
 
-Optional secrets: `SCAN_PIN` (scanner-only PIN), `OPENAI_API_KEY` (plus `OCR_PROVIDER=openai` to prefer it), `SESSION_SECRET`.
-
-```bash
-npx wrangler pages secret put SCAN_PIN --project-name digital-cards
-```
+Optional secrets: `OPENAI_API_KEY` (plus `OCR_PROVIDER=openai` to prefer it when both keys are set), `SESSION_SECRET`.
 
 Build and deploy to production:
 
@@ -122,21 +120,20 @@ In the Cloudflare dashboard you can connect the repository to the Pages project 
 
 | Name | Kind | Purpose |
 | --- | --- | --- |
-| `ADMIN_PASSWORD` | secret, **required** | Unlocks `/admin` and `/scan`. |
-| `SCAN_PIN` | secret | Lower-privilege code that unlocks only `/scan`. |
+| `ADMIN_PASSWORD` | secret, **required** | The app owner's master password. Used only for first-run setup and the *App owner reset* link; people sign in with their own email and password. |
 | `GEMINI_API_KEY` | secret | Enables scanner OCR via Gemini (default provider). |
 | `OPENAI_API_KEY` | secret | Alternative OCR provider. |
-| `SESSION_SECRET` | secret | Signs login cookies. Defaults to a value derived from the passwords, so changing them signs everyone out. |
+| `SESSION_SECRET` | secret | Signs login cookies. Defaults to a value derived from `ADMIN_PASSWORD`, so changing it signs everyone out. |
 | `OCR_PROVIDER` | var | `gemini` or `openai`; only needed when both keys are set. |
 | `GEMINI_MODEL` | var | Default `gemini-3.8-flash`. `gemini-3.5-flash-lite` is cheaper/faster. |
 | `OPENAI_MODEL` | var | Default `gpt-6.1-terra`. |
 | `APP_NAME` | var | Name shown in the admin and scanner. |
 
-Logins are throttled to 10 failed attempts per IP per 15 minutes. Sessions last 7 days (HttpOnly, SameSite=Strict cookie).
+Logins are throttled to 10 failed attempts per IP per 15 minutes. Sessions last 30 days (HttpOnly, SameSite=Strict cookie). Passwords are stored as PBKDF2-SHA256 hashes.
 
 ## CRM webhooks (GoHighLevel, Zapier, Make…)
 
-Each card has an optional webhook URL; **Settings → Default CRM webhook** covers cards without one and unassigned scans.
+Each company has a webhook URL in **Settings**, and each card can override it with its own.
 New leads are POSTed as JSON (the full shape is shown on the Settings page):
 
 ```json
@@ -156,16 +153,55 @@ the fields to a *Create/Update Contact* action. Delivery status per lead is show
 | `npm run typecheck` | TypeScript check for the frontend and the Functions |
 | `npm run build` | Typecheck + production build into `dist/` |
 | `npm run preview` | Build and run locally with Functions + local D1 |
-| `npm run db:remote` | Re-apply `schema.sql` to the remote D1 (idempotent) |
+| `npm run db:remote` | Apply any new migrations to the remote D1 (safe to re-run) |
+| `npm run test:isolation` | Account/role isolation test against a local server (see *Accounts and people*) |
 | `npx wrangler d1 execute digital-cards-db --remote --command "SELECT slug, view_count FROM cards"` | Ad-hoc SQL |
 | `npx wrangler pages deployment tail --project-name digital-cards` | Live production logs |
 
 ## Phone app (installable, no app store)
 
-Open `https://<your-site>/app` on your phone and sign in (admin password or team PIN).
+Open `https://<your-site>/app` on your phone and sign in with your email and password.
 
 - **Android (Chrome):** tap **Install** on the banner, or ⋮ → *Add to Home screen*.
 - **iPhone (Safari):** Share → *Add to Home Screen*. The installed app keeps its own login, separate from Safari, so you sign in once more inside it.
 
-The app home has **Show my QR code** (full screen, keeps the screen awake), **Scan a business card**, and **Admin** (admin only).
+The app home has **Show my QR code** (full screen, keeps the screen awake), **Scan a business card**, and **Dashboard**.
 Long-press the icon on Android for the *Show my QR* and *Scan a card* shortcuts. Public card pages (`/c/...`) never offer the install prompt.
+
+## Accounts and people
+
+Data is organised as **companies → people → cards → leads**.
+
+| Role | Sees | Can |
+| --- | --- | --- |
+| Member | Their own cards, leads and analytics | Edit their cards, scan cards, change their password |
+| Admin | Everything in their company | Everything a member can, plus add people, reset passwords, deactivate people, pick a card's owner, change the company webhook |
+| Owner | Everything in their company | Everything an admin can; nobody else can change or deactivate the owner |
+
+The person who completes first-run setup is also the **app owner**: their dashboard has an **Accounts** page that lists every
+company (totals only, never contacts) and creates new companies with an owner login.
+
+- Leads from a card's *Share Your Info* form belong to the card's owner. Scanned cards belong to whoever scanned them.
+- New people get a temporary password and must choose their own the first time they sign in.
+- Changing a password, role or active status signs that person out on every device.
+- Forgot a password? An owner or admin resets it on **Team**. The app owner can also use *App owner reset* on the sign-in
+  screen with `ADMIN_PASSWORD`.
+
+**Upgrading from the single-password version:** run `npm run db:remote`, deploy, open `/app`, and complete setup with your
+current `ADMIN_PASSWORD`. Every existing card and lead moves into your company, and the old default webhook becomes the
+company webhook. `SCAN_PIN` is no longer used; delete it in Cloudflare if you set it.
+
+To check isolation locally, start from an empty local DB (`rm -rf .wrangler/state`, then `npm run db:local`), run
+`npm run preview`, and in a second terminal run `npm run test:isolation`.
+
+## Card banner
+
+**Edit card → Banner** sets the strip behind the profile photo: *Match theme* (the default), any colour, or an uploaded image.
+Images are cropped to 3:1 and resized to 1200 px wide in the browser before upload.
+
+## Custom domain
+
+In the Cloudflare dashboard open **Workers & Pages → digital-cards → Custom domains → Set up a custom domain** and enter,
+for example, `bizcard.example.com`. If the domain's DNS is on Cloudflare, the record is added for you; otherwise add the
+CNAME it shows (`bizcard` → `digital-cards-xxx.pages.dev`) at your DNS provider. Card links and QR codes use whichever
+address the page was opened from, so open the dashboard on the new domain before printing QR codes.

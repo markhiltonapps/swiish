@@ -1,34 +1,41 @@
-// POST /api/auth/login { password } — ADMIN_PASSWORD grants admin; SCAN_PIN grants scanner-only access.
-import type { Role } from '../../../shared/types';
+// POST /api/auth/login { email, password } — signs a person in with their own login.
 import {
+  USER_SELECT,
   assertLoginAllowed,
   clearFailedLogins,
   createSessionToken,
   hashIp,
+  publicUser,
   recordFailedLogin,
   sessionCookie,
+  toAuthUser,
 } from '../../../server/auth';
-import { safeEqual } from '../../../server/crypto';
 import { HttpError, handle, json, readJson } from '../../../server/http';
+import { verifyPassword } from '../../../server/password';
 import { str } from '../../../server/validate';
 
 export const onRequestPost = handle(async (ctx) => {
   const { env, request } = ctx;
-  if (!env.ADMIN_PASSWORD) throw new HttpError(500, 'ADMIN_PASSWORD is not configured on the server');
   const body = await readJson(request, 2048);
-  const password = str(body.password, 200);
+  const email = str(body.email, 254).toLowerCase();
+  const password = typeof body.password === 'string' ? body.password.slice(0, 200) : '';
   const ipHash = await hashIp(env, request);
   await assertLoginAllowed(env, ipHash);
 
-  let role: Role | null = null;
-  if (password && (await safeEqual(password, env.ADMIN_PASSWORD))) role = 'admin';
-  else if (password && env.SCAN_PIN && (await safeEqual(password, env.SCAN_PIN))) role = 'scanner';
-
-  if (!role) {
+  const row = email
+    ? await env.DB.prepare(`${USER_SELECT.replace('SELECT ', 'SELECT u.password_hash, ')} WHERE u.email = ? AND u.is_active = 1`)
+        .bind(email)
+        .first<Parameters<typeof toAuthUser>[0] & { password_hash: string }>()
+    : null;
+  // Always run the hash, so unknown emails take as long as wrong passwords.
+  const ok = await verifyPassword(password, row?.password_hash);
+  if (!row || !ok) {
     await recordFailedLogin(env, ipHash);
-    throw new HttpError(401, 'Incorrect password');
+    throw new HttpError(401, 'Incorrect email or password');
   }
   await clearFailedLogins(env, ipHash);
-  const token = await createSessionToken(env, role);
-  return json({ role }, { headers: { 'Set-Cookie': sessionCookie(request, token) } });
+  await env.DB.prepare("UPDATE users SET last_login_at = datetime('now') WHERE id = ?").bind(row.id).run();
+  const user = toAuthUser(row);
+  const token = await createSessionToken(env, user);
+  return json(publicUser(user), { headers: { 'Set-Cookie': sessionCookie(request, token) } });
 });
