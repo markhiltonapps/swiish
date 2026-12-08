@@ -198,7 +198,7 @@ function Hero() {
             <br />
             You’re in their phone.
           </h1>
-          <p className="mt-6 max-w-xl text-lg leading-relaxed text-[var(--nv-retro)] sm:text-xl">
+          <p className="mt-6 max-w-xl text-lg leading-relaxed text-pretty text-[var(--nv-retro)] sm:text-xl">
             <ProductName /> is a business card that lives on your phone. Hold up your QR code. They scan it and tap Save to Contacts. They send
             their details back, and the lead lands in your list and your CRM.
           </p>
@@ -256,11 +256,10 @@ function HowItWorks() {
     { icon: Send, title: 'Get their details', text: 'They tap Save to Contacts, then Share Your Info. Their details land in your leads.' },
   ];
   return (
-    <section id="how" className="nv-plate scroll-mt-20 py-20">
+    <section id="how" className="nv-plate py-20">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <SectionHead eyebrow="How it works" title="Three steps. No paper." center />
-        <ol className="relative mt-12 grid gap-6 md:grid-cols-3">
-          <li aria-hidden="true" className="pointer-events-none absolute top-[2.875rem] right-[16%] left-[16%] hidden border-t-[3px] border-dashed border-[var(--nv-teal)] md:block" />
+        <ol className="relative mt-12 grid gap-6 md:grid-cols-3 md:before:pointer-events-none md:before:absolute md:before:top-[2.875rem] md:before:right-[16%] md:before:left-[16%] md:before:border-t-[3px] md:before:border-dashed md:before:border-[var(--nv-teal)] md:before:content-['']">
           {steps.map((s, i) => (
             <li key={s.title} className="relative">
               <Plate className="h-full">
@@ -296,7 +295,7 @@ function Sharing() {
     { icon: BarChart3, title: 'What’s working', text: 'Views, QR scans, contact saves and leads for every card, day by day.' },
   ];
   return (
-    <section id="sharing" className="nv-paper scroll-mt-20 py-20">
+    <section id="sharing" className="nv-paper py-20">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <SectionHead
           eyebrow="Sharing"
@@ -383,7 +382,7 @@ function Teams() {
     { icon: BarChart3, title: 'Numbers for every card', text: 'See views, scans, saves and leads for the whole team, or one card at a time.' },
   ];
   return (
-    <section id="teams" className="nv-paper relative scroll-mt-20 overflow-hidden py-20">
+    <section id="teams" className="nv-paper relative overflow-hidden py-20">
       <div aria-hidden="true" className="nv-starburst absolute -top-40 -left-40 size-[34rem]" />
       <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
         <SectionHead
@@ -426,7 +425,7 @@ function Faq() {
   const [open, setOpen] = useState<number | null>(0);
   const base = useId();
   return (
-    <section id="faq" className="nv-plate scroll-mt-20 py-20">
+    <section id="faq" className="nv-plate py-20">
       <div className="mx-auto max-w-3xl px-4 sm:px-6">
         <SectionHead eyebrow="FAQ" title="Straight answers." center />
         <div className="nv-card mt-10 divide-y-2 divide-[var(--nv-border)]">
@@ -504,7 +503,7 @@ function GetStarted() {
   };
 
   return (
-    <section id="get-started" className="nv-paper relative scroll-mt-20 overflow-hidden py-20">
+    <section id="get-started" className="nv-paper relative overflow-hidden py-20">
       <div aria-hidden="true" className="nv-starburst absolute -right-40 -bottom-40 size-[36rem]" />
       <div className="relative mx-auto grid max-w-6xl gap-12 px-4 sm:px-6 lg:grid-cols-2">
         <div>
@@ -528,7 +527,7 @@ function GetStarted() {
             </Link>
           </p>
         </div>
-        <div className="nv-card p-6 sm:p-8" aria-live="polite">
+        <div className="nv-card p-6 sm:p-8">
           {done ? (
             <div className="py-10 text-center">
               <AtomMark className="mx-auto size-14" />
