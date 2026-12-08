@@ -1,130 +1,170 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   BarChart3,
-  CheckCircle2,
-  ChevronDown,
+  Check,
   Contact,
+  KeyRound,
+  Link2,
   Palette,
   QrCode,
   ScanLine,
   Send,
-  ShieldCheck,
   Smartphone,
   Users,
-  Webhook,
 } from 'lucide-react';
 import { BRAND } from '../../shared/brand';
 import type { PublicCard } from '../../shared/types';
+import AtomMark from '../components/AtomMark';
 import CardView from '../components/CardView';
-import { Alert, Button, Field, TextArea, TextInput, cx, inputClass } from '../components/ui';
 import { api, errorMessage } from '../lib/api';
 
-const DEMO_CARD: PublicCard = {
-  slug: 'demo',
-  name: 'Jordan Rivera',
+const FONTS_HREF = 'https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Outfit:wght@300..700&display=swap';
+
+const SAMPLE_CARD: PublicCard = {
+  slug: 'sample',
+  name: 'Avery Lane',
   title: 'Sales Director',
-  company: 'Summit Realty Group',
-  bio: 'I help families and investors find the right property in North Houston. Let’s grab a coffee!',
-  phone: '+1 (555) 014-2290',
-  email: 'jordan@summitrealty.example',
-  website: 'https://summitrealty.example/',
-  booking_url: 'https://cal.com/',
+  company: 'Lane & Co. Realty',
+  bio: 'I help families find the right home. Save my details and let’s talk.',
+  phone: '+1 (555) 010-4477',
+  email: 'avery@laneco.example',
+  website: 'https://laneco.example/',
+  booking_url: 'https://laneco.example/book',
   address: '',
   photo_url: '',
   socials: [
     { type: 'linkedin', url: 'https://www.linkedin.com/' },
-    { type: 'link', url: 'https://summitrealty.example/listings', label: 'Current Listings' },
+    { type: 'link', url: 'https://laneco.example/listings', label: 'Open Houses' },
   ],
-  theme_color: '#2563eb',
+  theme_color: '#45c4c2',
   theme_mode: 'light',
-  banner_color: '#0f172a',
-  cover_url: '',
+  banner_color: '',
+  cover_url: '/brand/skyline-banner.webp',
 };
 
-const STEPS = [
-  { icon: Contact, title: 'Create your card', text: 'Add your photo, contact details, links and colours in a couple of minutes. No design skills needed.' },
-  { icon: QrCode, title: 'Share it anywhere', text: 'Show your QR code, text your link, or put it in your email signature. Nobody needs to install an app.' },
-  { icon: Send, title: 'Get their details back', text: 'People save you to their phone in one tap and can send you their info. It lands in your leads and your CRM.' },
-];
-
-const FEATURES = [
-  { icon: Contact, title: 'One-tap “Save to Contacts”', text: 'Your photo, phone, email, website and links go straight into their phone’s contacts, on iPhone and Android.' },
-  { icon: Send, title: 'Two-way lead capture', text: 'A “Share Your Info” button lets people send you their details, so every conversation becomes a follow-up.' },
-  { icon: ScanLine, title: 'AI paper-card scanner', text: 'Snap a photo of a paper business card. AI reads it, you check it, and it’s saved as a lead or a contact.' },
-  { icon: Webhook, title: 'Sends leads to your CRM', text: 'New leads are posted to GoHighLevel, Zapier, Make or any webhook the moment they arrive.' },
-  { icon: BarChart3, title: 'Know what’s working', text: 'See views, QR scans, contact saves and leads for every card, day by day.' },
-  { icon: Users, title: 'Built for teams', text: 'Owners and admins manage everyone’s cards. Each person sees only their own leads.' },
-  { icon: Palette, title: 'Your brand, your look', text: 'Pick your colours, light or dark, and a banner image. Name every link so people know where it goes.' },
-  { icon: Smartphone, title: 'An app without the app store', text: 'Install it on your home screen in seconds. Show your QR full-screen, even in a noisy room.' },
-];
-
-const FAQ = [
-  { q: 'Does the other person need an app?', a: 'No. They scan your QR code with their phone camera and your card opens in the browser. One tap saves you to their contacts.' },
-  { q: 'Does it work on iPhone and Android?', a: 'Yes. Cards open in any modern browser, and the contact file works with the built-in contacts app on both.' },
-  { q: 'Can I scan paper business cards?', a: 'Yes. Take a photo, check what the AI read, then save it to your leads, send it to your CRM, or add it to your phone.' },
-  { q: 'Which CRMs does it work with?', a: 'Anything that accepts an inbound webhook: GoHighLevel, Zapier, Make, HubSpot through Zapier, and more. Each card can have its own.' },
-  { q: 'Can my whole team use it?', a: 'Yes. Add people from the Team page. Members see their own cards and leads; owners and admins see everyone’s.' },
-  { q: 'Is my contact list private?', a: 'Yes. Each company’s cards and leads are kept separate, and people only see what their role allows.' },
-];
+const TEAM_SIZES = ['Just me', '2–5', '6–20', '21–100', '100+'];
 
 export default function Home() {
   useEffect(() => {
-    document.title = `${BRAND.name}: digital business cards that capture leads`;
+    document.title = `${BRAND.name} · Digital business cards from ${BRAND.company}`;
+    if (!document.querySelector(`link[href="${FONTS_HREF}"]`)) {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = FONTS_HREF;
+      document.head.appendChild(link);
+    }
+    document.body.style.backgroundColor = '#f6f5ee';
+    return () => {
+      document.body.style.backgroundColor = '';
+    };
   }, []);
 
   return (
-    <div className="bg-white text-slate-900">
+    <div className="nv min-h-screen antialiased">
+      <a
+        href="#main"
+        className="nv-btn nv-btn-primary sr-only px-4 py-3 text-xs focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50"
+      >
+        Skip to content
+      </a>
       <Nav />
-      <Hero />
-      <LogosStrip />
-      <HowItWorks />
-      <Features />
-      <LeadsSection />
-      <TeamsSection />
-      <Faq />
-      <GetStarted />
+      <main id="main">
+        <Hero />
+        <HowItWorks />
+        <Sharing />
+        <Leads />
+        <Teams />
+        <Faq />
+        <GetStarted />
+      </main>
       <Footer />
     </div>
   );
 }
 
-function Logo({ className }: { className?: string }) {
+/* ------------------------------------------------------------------ brand atoms */
+
+function Wordmark({ className }: { className?: string }) {
   return (
-    <span className={cx('flex items-center gap-2 font-bold tracking-tight whitespace-nowrap', className)}>
-      <img src="/favicon.svg" alt="" className="size-8" />
-      {BRAND.name}
+    <span className={`font-display font-bold tracking-[0.1em] uppercase ${className ?? ''}`}>
+      Neato<span className="text-[var(--nv-orange)]">_</span>Bizcard
     </span>
   );
 }
 
-function Nav() {
+/** Product name in running text: the underscore stays burnt orange. */
+function ProductName() {
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-white/85 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:gap-6 sm:px-5">
-        <a href="#top" aria-label={BRAND.name}>
-          <Logo className="text-base sm:text-lg" />
+    <span className="font-semibold whitespace-nowrap">
+      Neato<span className="text-[var(--nv-orange-ink)]">_</span>Bizcard
+    </span>
+  );
+}
+
+function Eyebrow({ children, light }: { children: ReactNode; light?: boolean }) {
+  return (
+    <p
+      className={`font-display text-xs font-bold tracking-[0.3em] uppercase ${light ? 'text-[var(--nv-cream)]' : 'text-[var(--nv-teal-ink)]'}`}
+    >
+      <span aria-hidden="true">★ </span>
+      {children}
+      <span aria-hidden="true"> ★</span>
+    </p>
+  );
+}
+
+function SectionHead({ eyebrow, title, lede, center }: { eyebrow: string; title: string; lede?: ReactNode; center?: boolean }) {
+  return (
+    <div className={center ? 'mx-auto max-w-2xl text-center' : 'max-w-2xl'}>
+      <Eyebrow>{eyebrow}</Eyebrow>
+      <h2 className="font-display mt-3 text-3xl leading-tight font-bold tracking-[0.02em] uppercase sm:text-4xl">{title}</h2>
+      {lede && <p className="mt-4 text-lg leading-relaxed text-[var(--nv-retro)]">{lede}</p>}
+    </div>
+  );
+}
+
+function Plate({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={`nv-card nv-card-hover p-6 ${className ?? ''}`}>{children}</div>;
+}
+
+function IconChip({ children }: { children: ReactNode }) {
+  return (
+    <span className="flex size-11 items-center justify-center rounded-[10px] border-2 border-[var(--nv-teal)] bg-[#e4f5f3] text-[var(--nv-teal-ink)]">
+      {children}
+    </span>
+  );
+}
+
+/* ------------------------------------------------------------------ sections */
+
+function Nav() {
+  const links = [
+    ['#how', 'How it works'],
+    ['#sharing', 'Sharing'],
+    ['#teams', 'Teams'],
+    ['#faq', 'FAQ'],
+  ];
+  return (
+    <header className="sticky top-0 z-40 border-b-2 border-[var(--nv-border)] bg-[rgba(246,245,238,0.72)] backdrop-blur-[12px]">
+      <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:gap-6 sm:px-6">
+        <a href="#top" className="group flex items-center gap-2.5" aria-label={`${BRAND.name} home`}>
+          <AtomMark className="size-8 transition-transform duration-500 group-hover:rotate-180 motion-reduce:transition-none" />
+          <Wordmark className="text-sm sm:text-base" />
         </a>
-        <nav className="hidden gap-6 text-sm font-medium text-slate-600 md:flex">
-          <a href="#how" className="hover:text-slate-900">
-            How it works
-          </a>
-          <a href="#features" className="hover:text-slate-900">
-            Features
-          </a>
-          <a href="#teams" className="hover:text-slate-900">
-            For teams
-          </a>
-          <a href="#faq" className="hover:text-slate-900">
-            FAQ
-          </a>
+        <nav aria-label="Main" className="font-display ml-4 hidden gap-6 text-xs font-bold tracking-[0.15em] uppercase lg:flex">
+          {links.map(([href, label]) => (
+            <a key={href} href={href} className="text-[var(--nv-retro)] hover:text-[var(--nv-brown)]">
+              {label}
+            </a>
+          ))}
         </nav>
-        <div className="ml-auto flex items-center gap-1 whitespace-nowrap sm:gap-2">
-          <Link to="/app" className="rounded-xl px-2.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 sm:px-3">
+        <div className="ml-auto flex items-center gap-2 sm:gap-3">
+          <Link to="/app" className="nv-btn px-2 py-2 text-xs text-[var(--nv-brown)] hover:underline sm:px-3">
             Sign in
           </Link>
-          <a href="#get-started" className="rounded-xl bg-slate-900 px-3 py-2 text-sm font-semibold text-white hover:bg-slate-800 sm:px-4">
+          <a href="#get-started" className="nv-btn nv-btn-primary px-3 py-2.5 text-xs sm:px-4">
             Get started
           </a>
         </div>
@@ -133,121 +173,105 @@ function Nav() {
   );
 }
 
-function Phone({ children, className }: { children: ReactNode; className?: string }) {
-  return (
-    <div className={cx('relative mx-auto w-[300px] rounded-[2.75rem] border-[10px] border-slate-900 bg-slate-900 shadow-2xl shadow-blue-900/20', className)}>
-      <div className="absolute top-2 left-1/2 z-10 h-5 w-24 -translate-x-1/2 rounded-full bg-slate-900" />
-      <div className="h-[600px] overflow-hidden rounded-[2rem] bg-slate-100">{children}</div>
-    </div>
-  );
-}
-
 function Hero() {
   return (
     <section id="top" className="relative overflow-hidden">
-      <div className="pointer-events-none absolute inset-0 -z-0 bg-[radial-gradient(60rem_30rem_at_70%_-10%,rgba(37,99,235,0.14),transparent),radial-gradient(40rem_20rem_at_10%_10%,rgba(124,58,237,0.10),transparent)]" />
-      <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 pt-14 pb-20 md:grid-cols-[1.1fr_1fr] md:pt-20">
+      {/* Tomorrowland skyline, washed to cream so text stays readable, with a scanline. */}
+      <div aria-hidden="true" className="absolute inset-0">
+        <img src="/brand/skyline.webp" alt="" className="size-full object-cover object-[50%_35%] opacity-60" fetchPriority="high" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[var(--nv-cream)] via-[rgba(246,245,238,0.86)] to-[rgba(246,245,238,0.35)]" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[var(--nv-cream)] via-transparent to-transparent" />
+        <div className="nv-scan absolute inset-0" />
+      </div>
+      <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 pt-14 pb-16 sm:px-6 lg:grid-cols-[1.15fr_1fr] lg:pt-20 lg:pb-24">
         <div>
-          <p className="inline-flex items-center gap-2 rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 ring-1 ring-blue-200">
-            <QrCode className="size-3.5" /> Digital business cards for people who network
+          <p className="font-display inline-flex items-center gap-2 rounded-full border-2 border-[var(--nv-border)] bg-[var(--nv-cream)] px-3 py-1 text-xs font-bold tracking-[0.2em] text-[var(--nv-orange-ink)] uppercase">
+            <span className="size-2.5 rounded-full bg-[var(--nv-orange)]" aria-hidden="true" />
+            Live
+            <span className="text-[var(--nv-retro)]" aria-hidden="true">
+              ·
+            </span>
+            <span className="text-[var(--nv-retro)]">Digital business cards</span>
           </p>
-          <h1 className="mt-5 text-4xl leading-[1.1] font-extrabold tracking-tight sm:text-5xl md:text-6xl">
-            Your business card, <span className="text-blue-600">always in your pocket.</span>
+          <h1 className="font-display mt-6 text-[2.6rem] leading-[1.05] font-bold tracking-[0.01em] uppercase sm:text-6xl">
+            One scan.
+            <br />
+            You’re in their phone.
           </h1>
-          <p className="mt-5 max-w-xl text-lg text-slate-600">
-            Share your details with a QR code, get theirs back in one tap, and send every new contact straight to your CRM. No paper. No app
-            to download.
+          <p className="mt-6 max-w-xl text-lg leading-relaxed text-[var(--nv-retro)] sm:text-xl">
+            <ProductName /> is a business card that lives on your phone. Hold up your QR code and they save you in one tap. They send their
+            details back, and the lead goes straight to your CRM.
           </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <a
-              href="#get-started"
-              className="inline-flex items-center gap-2 rounded-2xl bg-blue-600 px-6 py-3.5 text-base font-semibold text-white shadow-lg shadow-blue-600/25 hover:bg-blue-700"
-            >
-              Get your card <ArrowRight className="size-5" />
+          <div className="mt-8 flex flex-wrap gap-4">
+            <a href="#get-started" className="nv-btn nv-btn-primary inline-flex items-center gap-2 px-6 py-4 text-sm">
+              Get started <ArrowRight className="size-4" aria-hidden="true" />
             </a>
-            <a
-              href={BRAND.demoUrl}
-              target="_blank"
-              rel="noopener"
-              className="inline-flex items-center gap-2 rounded-2xl bg-white px-6 py-3.5 text-base font-semibold text-slate-900 ring-1 ring-slate-300 hover:bg-slate-50"
-            >
-              Book a demo
+            <a href={BRAND.demoUrl} target="_blank" rel="noopener" className="nv-btn nv-btn-ghost inline-flex items-center px-6 py-4 text-sm">
+              Book a demo<span className="sr-only"> (opens in a new tab)</span>
             </a>
           </div>
-          <ul className="mt-8 grid gap-2 text-sm text-slate-600 sm:grid-cols-2">
-            {['Works on iPhone and Android', 'Sends leads to GoHighLevel and more', 'AI scanner for paper cards', 'Cards for your whole team'].map((t) => (
+          <ul className="mt-8 grid gap-x-6 gap-y-2 text-[15px] sm:grid-cols-2">
+            {['Works on iPhone and Android', 'Nothing for them to install', 'Sends leads to your CRM', 'Cards for your whole team'].map((t) => (
               <li key={t} className="flex items-center gap-2">
-                <CheckCircle2 className="size-4 shrink-0 text-emerald-600" /> {t}
+                <Check className="size-4 shrink-0 text-[var(--nv-teal-ink)]" aria-hidden="true" strokeWidth={3} /> {t}
               </li>
             ))}
           </ul>
         </div>
-        <div className="relative">
-          <Phone>
-            <div className="pointer-events-none h-full overflow-hidden">
-              <CardView card={DEMO_CARD} preview />
-            </div>
-          </Phone>
-          <div className="absolute top-24 -left-2 hidden rounded-2xl bg-white p-3 shadow-xl ring-1 ring-slate-200 sm:block md:-left-10">
-            <p className="flex items-center gap-2 text-sm font-semibold">
-              <span className="flex size-7 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
-                <Send className="size-4" />
-              </span>
-              New lead: Alex P.
-            </p>
-            <p className="mt-0.5 pl-9 text-xs text-slate-500">Sent to your CRM</p>
-          </div>
-          <div className="absolute right-0 bottom-20 hidden rounded-2xl bg-white p-3 shadow-xl ring-1 ring-slate-200 sm:block md:-right-6">
-            <p className="text-xs text-slate-500">This week</p>
-            <p className="text-sm font-semibold">
-              128 views · <span className="text-blue-600">23 saves</span>
-            </p>
-          </div>
-        </div>
+        <Showroom />
       </div>
     </section>
   );
 }
 
-function LogosStrip() {
+/** The product on a chrome turntable: a phone showing a sample card. */
+function Showroom() {
   return (
-    <div className="border-y border-slate-200 bg-slate-50">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-10 gap-y-3 px-5 py-6 text-sm font-semibold text-slate-500">
-        <span className="text-xs font-medium tracking-wider text-slate-400 uppercase">Made for</span>
-        <span>Real estate agents</span>
-        <span>Sales teams</span>
-        <span>Insurance &amp; finance</span>
-        <span>Events &amp; trade shows</span>
-        <span>Consultants</span>
+    <figure className="relative mx-auto w-full max-w-[340px]">
+      <div aria-hidden="true" className="nv-starburst absolute -top-16 -right-10 size-72" />
+      <div className="relative mx-auto w-[280px] rounded-[2.6rem] border-[9px] border-[var(--nv-bezel)] bg-[var(--nv-bezel)] shadow-[10px_10px_0_rgba(128,76,55,0.22)]">
+        <div aria-hidden="true" className="absolute top-2 left-1/2 z-10 h-4 w-20 -translate-x-1/2 rounded-full bg-[var(--nv-bezel)]" />
+        <div className="h-[540px] overflow-hidden rounded-[2rem] bg-slate-100" inert>
+          <CardView card={SAMPLE_CARD} preview />
+        </div>
       </div>
-    </div>
-  );
-}
-
-function SectionTitle({ eyebrow, title, text }: { eyebrow: string; title: string; text?: string }) {
-  return (
-    <div className="mx-auto max-w-2xl text-center">
-      <p className="text-sm font-semibold tracking-wider text-blue-600 uppercase">{eyebrow}</p>
-      <h2 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">{title}</h2>
-      {text && <p className="mt-4 text-lg text-slate-600">{text}</p>}
-    </div>
+      {/* Turntable */}
+      <div aria-hidden="true" className="mx-auto -mt-6 h-12 w-[330px] max-w-full rounded-[50%] border-[3px] border-[var(--nv-teal)] bg-[rgba(69,196,194,0.12)]" />
+      <figcaption className="font-display mt-3 text-center text-xs font-bold tracking-[0.25em] text-[var(--nv-retro)] uppercase">
+        Sample card · Your colours, your links
+      </figcaption>
+    </figure>
   );
 }
 
 function HowItWorks() {
+  const steps = [
+    { icon: Contact, title: 'Make your card', text: 'Add your photo, phone, email, links and colours. It takes a few minutes.' },
+    { icon: QrCode, title: 'Show your code', text: 'Hold up your QR code, or text your link. They don’t need an app.' },
+    { icon: Send, title: 'Get theirs back', text: 'They tap Save to Contacts, then Share Your Info. Their details land in your leads.' },
+  ];
   return (
-    <section id="how" className="scroll-mt-20 py-20">
-      <div className="mx-auto max-w-6xl px-5">
-        <SectionTitle eyebrow="How it works" title="From hello to follow-up in seconds" />
+    <section id="how" className="nv-plate scroll-mt-20 py-20">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <SectionHead eyebrow="How it works" title="Three steps. No paper." center />
         <ol className="mt-12 grid gap-6 md:grid-cols-3">
-          {STEPS.map((s, i) => (
-            <li key={s.title} className="relative rounded-3xl bg-white p-6 ring-1 ring-slate-200">
-              <span className="absolute top-6 right-6 text-5xl font-extrabold text-slate-100">{i + 1}</span>
-              <span className="flex size-12 items-center justify-center rounded-2xl bg-blue-600 text-white">
-                <s.icon className="size-6" />
-              </span>
-              <h3 className="mt-5 text-lg font-bold">{s.title}</h3>
-              <p className="mt-2 text-slate-600">{s.text}</p>
+          {steps.map((s, i) => (
+            <li key={s.title}>
+              <Plate className="h-full">
+                <div className="flex items-center justify-between">
+                  <IconChip>
+                    <s.icon className="size-5" aria-hidden="true" />
+                  </IconChip>
+                  <span className="font-display text-3xl font-bold text-[var(--nv-border)]" aria-hidden="true">
+                    0{i + 1}
+                  </span>
+                </div>
+                <h3 className="font-display mt-5 text-lg font-bold tracking-[0.04em] uppercase">
+                  <span className="sr-only">Step {i + 1}: </span>
+                  {s.title}
+                </h3>
+                <p className="mt-2 leading-relaxed text-[var(--nv-retro)]">{s.text}</p>
+              </Plate>
             </li>
           ))}
         </ol>
@@ -256,18 +280,32 @@ function HowItWorks() {
   );
 }
 
-function Features() {
+function Sharing() {
+  const ways = [
+    { icon: QrCode, title: 'QR code', text: 'Full screen on your phone, and the screen stays awake while you show it.' },
+    { icon: Link2, title: 'Your link', text: 'Text it, email it, or add it to your email signature and social profiles.' },
+    { icon: Contact, title: 'Save to Contacts', text: 'One tap adds your photo, numbers and links to their phone’s contacts app.' },
+    { icon: Smartphone, title: 'Home-screen app', text: 'Install from the browser in seconds. No app store, no download for them.' },
+    { icon: Palette, title: 'Your look', text: 'Pick your colours, light or dark, and a banner image. Name every link.' },
+    { icon: BarChart3, title: 'What’s working', text: 'Views, QR scans, contact saves and leads for every card, day by day.' },
+  ];
   return (
-    <section id="features" className="scroll-mt-20 bg-slate-50 py-20">
-      <div className="mx-auto max-w-6xl px-5">
-        <SectionTitle eyebrow="Features" title="Everything a paper card can’t do" text="One link that keeps working long after the event is over." />
-        <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {FEATURES.map((f) => (
-            <div key={f.title} className="rounded-3xl bg-white p-6 ring-1 ring-slate-200">
-              <f.icon className="size-7 text-blue-600" />
-              <h3 className="mt-4 font-bold">{f.title}</h3>
-              <p className="mt-2 text-sm text-slate-600">{f.text}</p>
-            </div>
+    <section id="sharing" className="nv-paper scroll-mt-20 py-20">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <SectionHead
+          eyebrow="Sharing"
+          title="Every way you meet people."
+          lede="Across a table, on a call, or in a crowded hall. One card that keeps working after the event."
+        />
+        <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {ways.map((w) => (
+            <Plate key={w.title}>
+              <IconChip>
+                <w.icon className="size-5" aria-hidden="true" />
+              </IconChip>
+              <h3 className="font-display mt-5 font-bold tracking-[0.06em] uppercase">{w.title}</h3>
+              <p className="mt-2 leading-relaxed text-[var(--nv-retro)]">{w.text}</p>
+            </Plate>
           ))}
         </div>
       </div>
@@ -275,104 +313,156 @@ function Features() {
   );
 }
 
-function LeadsSection() {
+function Leads() {
+  const points = [
+    { icon: Send, text: 'A Share Your Info button on every card, so people can send you their details.' },
+    { icon: ScanLine, text: 'Snap a paper business card. AI reads it, you check it, and it’s saved.' },
+    { icon: ArrowRight, text: 'Each new lead is sent to GoHighLevel, Zapier, Make or any webhook you choose.' },
+    { icon: BarChart3, text: 'Search, filter and export your leads to CSV whenever you like.' },
+  ];
   return (
-    <section className="py-20">
-      <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 md:grid-cols-2">
+    <section className="nv-plate py-20">
+      <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-2">
         <div>
-          <p className="text-sm font-semibold tracking-wider text-blue-600 uppercase">Lead capture</p>
-          <h2 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Every handshake becomes a lead</h2>
-          <p className="mt-4 text-lg text-slate-600">
-            When someone shares their info, or you scan their paper card, {BRAND.name} saves it to your leads and posts it to your CRM right
-            away. Your follow-up workflow starts before you’ve left the room.
-          </p>
-          <ul className="mt-6 space-y-3 text-slate-700">
-            {[
-              'Name, phone, email, company and notes, ready to map in your CRM',
-              'Works with GoHighLevel, Zapier, Make and any inbound webhook',
-              'Export to CSV whenever you like',
-            ].map((t) => (
-              <li key={t} className="flex gap-3">
-                <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-600" /> {t}
+          <SectionHead eyebrow="Lead capture" title="Every handshake becomes a lead." />
+          <ul className="mt-8 space-y-4">
+            {points.map((p) => (
+              <li key={p.text} className="flex gap-4">
+                <IconChip>
+                  <p.icon className="size-5" aria-hidden="true" />
+                </IconChip>
+                <span className="pt-2 text-lg leading-snug">{p.text}</span>
               </li>
             ))}
           </ul>
         </div>
-        <div className="rounded-3xl bg-slate-900 p-6 text-slate-100 shadow-xl">
-          <div className="flex items-center gap-2 text-xs text-slate-400">
-            <span className="size-2.5 rounded-full bg-red-400" />
-            <span className="size-2.5 rounded-full bg-amber-400" />
-            <span className="size-2.5 rounded-full bg-emerald-400" />
-            <span className="ml-2">New lead → your CRM</span>
-          </div>
-          <pre className="mt-4 overflow-x-auto text-[13px] leading-relaxed">{`{
-  "event": "lead.created",
-  "source": "exchange",
-  "full_name": "Alex Patel",
-  "email": "alex@northwind.example",
-  "phone": "+1 555 0148",
-  "company_name": "Northwind",
-  "notes": "Met at the expo. Wants a quote.",
-  "tags": ["digital-card", "card-exchange"]
-}`}</pre>
-        </div>
+        <Terminal />
       </div>
     </section>
   );
 }
 
-function TeamsSection() {
+function Terminal() {
+  return (
+    <figure className="overflow-hidden rounded-[12px] border-2 border-[var(--nv-border)] shadow-[5px_5px_0_rgba(128,76,55,0.18)]">
+      <div className="flex items-center gap-2 bg-[var(--nv-plate)] px-4 py-2.5">
+        <span className="size-2.5 rounded-full bg-[var(--nv-orange)]" aria-hidden="true" />
+        <span className="size-2.5 rounded-full bg-[var(--nv-mustard)]" aria-hidden="true" />
+        <span className="size-2.5 rounded-full bg-[var(--nv-teal)]" aria-hidden="true" />
+        <figcaption className="font-display ml-auto text-xs font-bold tracking-[0.2em] text-[var(--nv-retro)] uppercase">New lead → your CRM</figcaption>
+      </div>
+      <pre className="font-display overflow-x-auto bg-[var(--nv-bezel)] p-6 text-[13px] leading-relaxed text-[var(--nv-phosphor)] sm:text-sm">
+        <code>{`{
+  "event": "lead.created",
+  "source": "exchange",
+  "full_name": "Sam Ortiz",
+  "email": "sam@example.com",
+  "phone": "+1 555 0148",
+  "company_name": "Ortiz Supply",
+  "notes": "Met at the expo. Wants a quote.",
+  "tags": ["digital-card", "card-exchange"]
+}`}</code>
+      </pre>
+    </figure>
+  );
+}
+
+function Teams() {
   const items = [
-    { icon: Users, title: 'Add your team in minutes', text: 'Invite people by email with a temporary password. They choose their own on first sign-in.' },
-    { icon: ShieldCheck, title: 'Everyone sees the right things', text: 'Members see their own cards and leads. Owners and admins see the whole company.' },
-    { icon: BarChart3, title: 'Results for every card', text: 'Compare views, scans, saves and leads across your team, or filter by person.' },
+    { icon: Users, title: 'Roles that make sense', text: 'Members see their own cards and leads. Owners and admins see the whole company.' },
+    { icon: KeyRound, title: 'Add people in a minute', text: 'Invite by email with a temporary password. They choose their own when they first sign in.' },
+    { icon: BarChart3, title: 'Numbers for every card', text: 'Compare views, scans, saves and leads across the team, or filter by person.' },
   ];
   return (
-    <section id="teams" className="scroll-mt-20 bg-gradient-to-b from-blue-600 to-blue-700 py-20 text-white">
-      <div className="mx-auto max-w-6xl px-5">
-        <div className="mx-auto max-w-2xl text-center">
-          <p className="text-sm font-semibold tracking-wider text-blue-200 uppercase">For teams</p>
-          <h2 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">One place for your whole team’s cards</h2>
-          <p className="mt-4 text-lg text-blue-100">Consistent, on-brand cards for everyone, with leads that stay with the right person.</p>
-        </div>
-        <div className="mt-12 grid gap-5 md:grid-cols-3">
+    <section id="teams" className="nv-paper relative scroll-mt-20 overflow-hidden py-20">
+      <div aria-hidden="true" className="nv-starburst absolute -top-40 -left-40 size-[34rem]" />
+      <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
+        <SectionHead
+          eyebrow="For teams"
+          title="One account. Everyone’s cards."
+          lede="Matching, on-brand cards for the whole team, and every lead stays with the person who met them."
+          center
+        />
+        <div className="mt-12 grid gap-6 md:grid-cols-3">
           {items.map((i) => (
-            <div key={i.title} className="rounded-3xl bg-white/10 p-6 ring-1 ring-white/20">
-              <i.icon className="size-7 text-blue-100" />
-              <h3 className="mt-4 text-lg font-bold">{i.title}</h3>
-              <p className="mt-2 text-blue-100">{i.text}</p>
-            </div>
+            <Plate key={i.title}>
+              <IconChip>
+                <i.icon className="size-5" aria-hidden="true" />
+              </IconChip>
+              <h3 className="font-display mt-5 font-bold tracking-[0.06em] uppercase">{i.title}</h3>
+              <p className="mt-2 leading-relaxed text-[var(--nv-retro)]">{i.text}</p>
+            </Plate>
           ))}
         </div>
       </div>
     </section>
   );
 }
+
+const FAQ = [
+  {
+    q: 'Does the other person need an app?',
+    a: 'No. They scan your QR code with their phone’s camera and your card opens in the browser. One tap saves you to their contacts.',
+  },
+  { q: 'Does it work on iPhone and Android?', a: 'Yes. Cards open in any modern browser, and the contact file works with the built-in contacts app on both.' },
+  { q: 'Can I scan paper business cards?', a: 'Yes. Take a photo, check what the AI read, then save it to your leads, send it to your CRM, or add it to your phone.' },
+  {
+    q: 'Which CRMs does it work with?',
+    a: 'Any CRM or tool that accepts an inbound webhook, including GoHighLevel, Zapier and Make. Each card can send to its own.',
+  },
+  { q: 'Is my contact list private?', a: 'Yes. Each company’s cards and leads are kept separate, and people only see what their role allows.' },
+];
 
 function Faq() {
   const [open, setOpen] = useState<number | null>(0);
+  const base = useId();
   return (
-    <section id="faq" className="scroll-mt-20 py-20">
-      <div className="mx-auto max-w-3xl px-5">
-        <SectionTitle eyebrow="FAQ" title="Questions, answered" />
-        <div className="mt-10 divide-y divide-slate-200 rounded-3xl ring-1 ring-slate-200">
-          {FAQ.map((f, i) => (
-            <div key={f.q}>
-              <button
-                type="button"
-                onClick={() => setOpen(open === i ? null : i)}
-                className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left font-semibold"
-                aria-expanded={open === i}
-              >
-                {f.q}
-                <ChevronDown className={cx('size-5 shrink-0 text-slate-400 transition', open === i && 'rotate-180')} />
-              </button>
-              {open === i && <p className="-mt-1 px-6 pb-5 text-slate-600">{f.a}</p>}
-            </div>
-          ))}
+    <section id="faq" className="nv-plate scroll-mt-20 py-20">
+      <div className="mx-auto max-w-3xl px-4 sm:px-6">
+        <SectionHead eyebrow="FAQ" title="Straight answers." center />
+        <div className="nv-card mt-10 divide-y-2 divide-[var(--nv-border)]">
+          {FAQ.map((f, i) => {
+            const expanded = open === i;
+            return (
+              <div key={f.q}>
+                <h3>
+                  <button
+                    type="button"
+                    id={`${base}-q${i}`}
+                    aria-expanded={expanded}
+                    aria-controls={`${base}-a${i}`}
+                    onClick={() => setOpen(expanded ? null : i)}
+                    className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left text-lg font-semibold"
+                  >
+                    {f.q}
+                    <span
+                      aria-hidden="true"
+                      className="font-display flex size-8 shrink-0 items-center justify-center rounded-full border-2 border-[var(--nv-border)] text-lg text-[var(--nv-teal-ink)]"
+                    >
+                      {expanded ? '−' : '+'}
+                    </span>
+                  </button>
+                </h3>
+                <div id={`${base}-a${i}`} role="region" aria-labelledby={`${base}-q${i}`} hidden={!expanded}>
+                  <p className="px-6 pb-6 leading-relaxed text-[var(--nv-retro)]">{f.a}</p>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
     </section>
+  );
+}
+
+function NvField({ label, children, id }: { label: string; id: string; children: ReactNode }) {
+  return (
+    <div>
+      <label htmlFor={id} className="font-display mb-1.5 block text-xs font-bold tracking-[0.15em] uppercase">
+        {label}
+      </label>
+      {children}
+    </div>
   );
 }
 
@@ -382,6 +472,7 @@ function GetStarted() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
+  const id = useId();
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value });
 
   const submit = async (e: FormEvent) => {
@@ -399,70 +490,78 @@ function GetStarted() {
   };
 
   return (
-    <section id="get-started" className="scroll-mt-20 bg-slate-50 py-20">
-      <div className="mx-auto grid max-w-6xl gap-12 px-5 md:grid-cols-2">
+    <section id="get-started" className="nv-paper relative scroll-mt-20 overflow-hidden py-20">
+      <div aria-hidden="true" className="nv-starburst absolute -right-40 -bottom-40 size-[36rem]" />
+      <div className="relative mx-auto grid max-w-6xl gap-12 px-4 sm:px-6 lg:grid-cols-2">
         <div>
-          <p className="text-sm font-semibold tracking-wider text-blue-600 uppercase">Get started</p>
-          <h2 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Get your {BRAND.name}</h2>
-          <p className="mt-4 text-lg text-slate-600">
-            Tell us a little about you and we’ll set up your account, usually within one business day. Prefer to talk first? Book a quick demo.
-          </p>
-          <a
-            href={BRAND.demoUrl}
-            target="_blank"
-            rel="noopener"
-            className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-white px-5 py-3 font-semibold ring-1 ring-slate-300 hover:bg-slate-100"
-          >
-            Book a 30-minute demo <ArrowRight className="size-4" />
+          <SectionHead
+            eyebrow="Get started"
+            title="Put your card in your pocket."
+            lede={
+              <>
+                Tell us about you and we’ll set up your <ProductName /> account, usually within one business day. Rather talk first? Book a
+                30-minute demo.
+              </>
+            }
+          />
+          <a href={BRAND.demoUrl} target="_blank" rel="noopener" className="nv-btn nv-btn-ghost mt-8 inline-flex items-center gap-2 px-5 py-3.5 text-sm">
+            Book a demo <ArrowRight className="size-4" aria-hidden="true" />
+            <span className="sr-only"> (opens in a new tab)</span>
           </a>
-          <p className="mt-8 text-sm text-slate-500">
+          <p className="mt-8">
             Already have an account?{' '}
-            <Link to="/app" className="font-semibold text-slate-900 underline">
+            <Link to="/app" className="font-semibold text-[var(--nv-teal-ink)] underline underline-offset-4">
               Sign in
             </Link>
           </p>
         </div>
-        <div className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
+        <div className="nv-card p-6 sm:p-8">
           {done ? (
-            <div className="py-10 text-center">
-              <CheckCircle2 className="mx-auto size-12 text-emerald-600" />
-              <h3 className="mt-4 text-xl font-bold">Thanks, {form.name.split(' ')[0]}!</h3>
-              <p className="mt-2 text-slate-600">We’ve got your details and will be in touch soon.</p>
+            <div className="py-10 text-center" role="status">
+              <AtomMark className="mx-auto size-14" />
+              <h3 className="font-display mt-5 text-xl font-bold tracking-[0.04em] uppercase">Thanks, {form.name.split(' ')[0]}.</h3>
+              <p className="mt-2 text-[var(--nv-retro)]">We have your details and will be in touch soon.</p>
             </div>
           ) : (
-            <form onSubmit={submit} className="space-y-4">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <TextInput label="Your name *" required autoComplete="name" value={form.name} onChange={set('name')} />
-                <TextInput label="Company" autoComplete="organization" value={form.company} onChange={set('company')} />
-                <TextInput label="Email *" type="email" required autoComplete="email" value={form.email} onChange={set('email')} />
-                <TextInput label="Phone" type="tel" autoComplete="tel" value={form.phone} onChange={set('phone')} />
+            <form onSubmit={submit} className="space-y-5" noValidate={false}>
+              <div className="grid gap-5 sm:grid-cols-2">
+                <NvField label="Your name *" id={`${id}-name`}>
+                  <input id={`${id}-name`} className="nv-input" required autoComplete="name" value={form.name} onChange={set('name')} />
+                </NvField>
+                <NvField label="Company" id={`${id}-company`}>
+                  <input id={`${id}-company`} className="nv-input" autoComplete="organization" value={form.company} onChange={set('company')} />
+                </NvField>
+                <NvField label="Email *" id={`${id}-email`}>
+                  <input id={`${id}-email`} className="nv-input" type="email" required autoComplete="email" value={form.email} onChange={set('email')} />
+                </NvField>
+                <NvField label="Phone" id={`${id}-phone`}>
+                  <input id={`${id}-phone`} className="nv-input" type="tel" autoComplete="tel" value={form.phone} onChange={set('phone')} />
+                </NvField>
               </div>
-              <Field label="How many people need a card?">
-                {(id) => (
-                  <select id={id} className={inputClass} value={form.team_size} onChange={set('team_size')}>
-                    <option value="">Choose…</option>
-                    {['Just me', '2–5', '6–20', '21–100', '100+'].map((s) => (
-                      <option key={s}>{s}</option>
-                    ))}
-                  </select>
-                )}
-              </Field>
-              <TextArea label="Anything else?" rows={3} maxLength={1500} value={form.message} onChange={set('message')} />
-              <input
-                type="text"
-                name="company_website"
-                tabIndex={-1}
-                autoComplete="off"
-                className="hidden"
-                value={honeypot}
-                onChange={(e) => setHoneypot(e.target.value)}
-                aria-hidden="true"
-              />
-              {error && <Alert>{error}</Alert>}
-              <Button type="submit" loading={busy} className="w-full bg-blue-600 py-3.5 text-base hover:bg-blue-700">
-                Request my account
-              </Button>
-              <p className="text-center text-xs text-slate-500">We’ll only use your details to contact you about {BRAND.name}.</p>
+              <NvField label="How many people need a card?" id={`${id}-size`}>
+                <select id={`${id}-size`} className="nv-input" value={form.team_size} onChange={set('team_size')}>
+                  <option value="">Choose…</option>
+                  {TEAM_SIZES.map((s) => (
+                    <option key={s}>{s}</option>
+                  ))}
+                </select>
+              </NvField>
+              <NvField label="Anything else?" id={`${id}-msg`}>
+                <textarea id={`${id}-msg`} className="nv-input" rows={3} maxLength={1500} value={form.message} onChange={set('message')} />
+              </NvField>
+              <div className="hidden" aria-hidden="true">
+                <label htmlFor={`${id}-hp`}>Leave this empty</label>
+                <input id={`${id}-hp`} tabIndex={-1} autoComplete="off" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} />
+              </div>
+              {error && (
+                <p role="alert" className="rounded-[10px] border-2 border-[var(--nv-orange-ink)] bg-[#fbe9e3] px-4 py-3 text-[var(--nv-orange-ink)]">
+                  {error}
+                </p>
+              )}
+              <button type="submit" disabled={busy} className="nv-btn nv-btn-primary w-full px-6 py-4 text-sm disabled:opacity-60">
+                {busy ? 'Sending…' : 'Request my account'}
+              </button>
+              <p className="text-center text-sm text-[var(--nv-retro)]">* Required. We only use your details to contact you about {BRAND.name}.</p>
             </form>
           )}
         </div>
@@ -473,23 +572,49 @@ function GetStarted() {
 
 function Footer() {
   return (
-    <footer className="border-t border-slate-200">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-sm text-slate-500">
-        <Logo className="text-base text-slate-900" />
-        <div className="flex gap-5">
-          <a href="#features" className="hover:text-slate-900">
-            Features
-          </a>
-          <a href="#get-started" className="hover:text-slate-900">
-            Get started
-          </a>
-          <Link to="/app" className="hover:text-slate-900">
-            Sign in
-          </Link>
+    <footer className="bg-[var(--nv-retro)] text-[var(--nv-cream)]">
+      <div className="nv-scan">
+        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+          <div className="flex flex-wrap items-center justify-between gap-6">
+            <div className="flex items-center gap-3">
+              <span className="rounded-full bg-[var(--nv-cream)] p-1.5">
+                <AtomMark className="size-8" spin />
+              </span>
+              <span className="font-display font-bold tracking-[0.1em] uppercase">
+                Neato<span className="text-[var(--nv-mustard)]">_</span>Bizcard
+              </span>
+            </div>
+            <nav aria-label="Footer" className="font-display flex flex-wrap gap-6 text-xs font-bold tracking-[0.15em] uppercase">
+              <a href="#how" className="hover:underline">
+                How it works
+              </a>
+              <a href="#get-started" className="hover:underline">
+                Get started
+              </a>
+              <Link to="/app" className="hover:underline">
+                Sign in
+              </Link>
+            </nav>
+          </div>
+          <div className="mt-10 flex flex-wrap items-end justify-between gap-4 border-t-2 border-[rgba(246,245,238,0.25)] pt-6">
+            <p className="font-display text-sm font-bold tracking-[0.3em] uppercase">
+              <span aria-hidden="true" className="text-[var(--nv-mustard)]">
+                ★{' '}
+              </span>
+              The future is neato
+              <span aria-hidden="true" className="text-[var(--nv-mustard)]">
+                {' '}
+                ★
+              </span>
+            </p>
+            <p className="text-sm">
+              A {BRAND.company} product · Houston, Texas ·{' '}
+              <a href="mailto:hello@neatoventures.com" className="underline underline-offset-4">
+                hello@neatoventures.com
+              </a>
+            </p>
+          </div>
         </div>
-        <p>
-          © {new Date().getFullYear()} {BRAND.company}
-        </p>
       </div>
     </footer>
   );

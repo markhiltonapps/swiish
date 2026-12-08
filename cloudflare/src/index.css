@@ -19,3 +19,79 @@ body {
   to { transform: translateY(0); opacity: 1; }
 }
 .animate-sheet { animation: sheet-in 0.18s ease-out; }
+
+/* ---------- Neato Ventures brand surfaces (marketing site only, scoped to .nv) ---------- */
+.nv {
+  --nv-cream: #f6f5ee;
+  --nv-plate: #f0eee6;
+  --nv-brown: #291a14;
+  --nv-retro: #804c37;
+  --nv-teal: #45c4c2;
+  --nv-teal-ink: #1e6b6b;
+  --nv-orange: #f75a33;
+  --nv-orange-ink: #a53012;
+  --nv-mustard: #f2c84a;
+  --nv-border: #cfc2be;
+  --nv-bezel: #2a1b14;
+  --nv-phosphor: #a8f7c9;
+  font-family: 'Outfit', ui-sans-serif, system-ui, sans-serif;
+  color: var(--nv-brown);
+  background: var(--nv-cream);
+}
+.nv .font-display { font-family: 'Space Mono', ui-monospace, monospace; }
+/* Paper: grained cream. */
+.nv .nv-paper {
+  background-color: var(--nv-cream);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .16 0 0 0 0 .1 0 0 0 0 .08 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+/* Plate: card cream with a scanline, bordered top and bottom. */
+.nv .nv-plate {
+  background-color: var(--nv-plate);
+  background-image: repeating-linear-gradient(0deg, rgba(41, 26, 20, 0.035) 0 2px, transparent 2px 4px);
+  border-top: 2px solid var(--nv-border);
+  border-bottom: 2px solid var(--nv-border);
+}
+.nv .nv-scan { background-image: repeating-linear-gradient(0deg, rgba(41, 26, 20, 0.04) 0 2px, transparent 2px 4px); }
+/* Googie card: taupe border, 12px radius, hard offset shadow. */
+.nv .nv-card {
+  background: var(--nv-cream);
+  border: 2px solid var(--nv-border);
+  border-radius: 12px;
+  box-shadow: 5px 5px 0 rgba(128, 76, 55, 0.18);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.nv .nv-card-hover:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 rgba(69, 196, 194, 0.45); }
+.nv .nv-btn {
+  font-family: 'Space Mono', ui-monospace, monospace;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  border-radius: 10px;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+.nv .nv-btn-primary { background: var(--nv-orange); color: var(--nv-brown); box-shadow: 5px 5px 0 rgba(128, 76, 55, 0.35); }
+.nv .nv-btn-primary:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 rgba(128, 76, 55, 0.4); }
+.nv .nv-btn-ghost { border: 2px solid var(--nv-retro); color: var(--nv-brown); background: transparent; }
+.nv .nv-btn-ghost:hover { background: rgba(128, 76, 55, 0.08); }
+.nv .nv-btn:active { transform: translate(1px, 1px); box-shadow: 2px 2px 0 rgba(128, 76, 55, 0.3); }
+.nv :focus-visible { outline: 3px solid var(--nv-teal-ink); outline-offset: 3px; border-radius: 6px; }
+.nv .nv-starburst { background: radial-gradient(closest-side, rgba(242, 200, 74, 0.38), rgba(242, 200, 74, 0)); }
+.nv .nv-input {
+  display: block;
+  width: 100%;
+  border-radius: 10px;
+  border: 2px solid var(--nv-border);
+  background: #fbfaf5;
+  padding: 0.7rem 0.9rem;
+  font-size: 1rem;
+  color: var(--nv-brown);
+}
+.nv .nv-input::placeholder { color: #8a7a73; }
+.nv .nv-input:focus { outline: none; border-color: var(--nv-teal-ink); box-shadow: 0 0 0 3px rgba(69, 196, 194, 0.35); }
+@keyframes nv-orbit { to { transform: rotate(360deg); } }
+.nv .nv-orbit { animation: nv-orbit 40s linear infinite; transform-origin: center; }
+@media (prefers-reduced-motion: reduce) {
+  .nv .nv-orbit { animation: none; }
+  .nv .nv-card, .nv .nv-btn { transition: none; }
+  .nv .nv-card-hover:hover, .nv .nv-btn-primary:hover { transform: none; }
+}

@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { CalendarDays, Globe, Link as LinkIcon, Mail, MapPin, MessageCircle, Phone, QrCode, Send, UserPlus } from 'lucide-react';
 import { BRAND } from '../../shared/brand';
+import AtomMark from './AtomMark';
 import type { PublicCard } from '../../shared/types';
 import { socialLabel } from '../../shared/social';
 import { displayUrl, readableTextColor, telHref } from '../../shared/util';
@@ -140,8 +141,11 @@ export default function CardView({ card, preview, onShareInfo, onShowQr }: Props
           onClick={inert}
           className={cx('mt-10 flex items-center justify-center gap-1.5 text-xs transition hover:opacity-80', muted)}
         >
-          <img src="/favicon.svg" alt="" className="size-4" />
-          Powered by <span className="font-semibold">{BRAND.name}</span>
+          <AtomMark className="size-4" />
+          Powered by{' '}
+          <span className="font-semibold">
+            Neato<span className="text-[#f75a33]">_</span>Bizcard
+          </span>
         </a>
       </div>
     </div>

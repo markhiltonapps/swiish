@@ -1,6 +1,7 @@
 // Product branding for the marketing site and the "Powered by" link on every card.
 export const BRAND = {
-  name: 'Neato Bizcard',
+  /** Software product names take the underscore (shown in burnt orange where styled). */
+  name: 'Neato_Bizcard',
   company: 'Neato Ventures',
   /** The marketing site. Cards link here even when opened on another address. */
   url: 'https://bizcard.neatoventures.com/',
