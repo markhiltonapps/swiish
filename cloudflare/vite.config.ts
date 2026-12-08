@@ -6,6 +6,9 @@ import tailwindcss from '@tailwindcss/vite';
 // API calls to `wrangler pages dev` (Pages Functions + local D1) on :8788.
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // Tailwind runs through its Vite plugin, so no PostCSS is needed. An inline (empty) config also
+  // stops Vite from picking up the parent Swiish app's postcss.config.js.
+  css: { postcss: {} },
   server: {
     port: 5173,
     proxy: {
