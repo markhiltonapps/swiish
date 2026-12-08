@@ -10,7 +10,7 @@ import { Alert, Avatar, Button, Field, Modal, Spinner, TextArea, TextInput, cx, 
 import { api, errorMessage } from '../../lib/api';
 import { useSession } from '../../lib/session';
 import { useTeam } from '../../lib/team';
-import { resizeImage } from '../../lib/image';
+import { fitBanner, resizeImage } from '../../lib/image';
 
 const PRESET_COLORS = ['#2563eb', '#0f172a', '#7c3aed', '#db2777', '#dc2626', '#ea580c', '#ca8a04', '#16a34a', '#0d9488', '#0891b2'];
 
@@ -94,14 +94,36 @@ export default function CardEditor() {
     }
   };
 
-  const onCover = async (file: File | undefined) => {
-    if (!file) return;
+  // The last uploaded banner file, kept so "Fill" / "Whole image" can re-render it.
+  const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [coverFit, setCoverFit] = useState(false);
+
+  const renderCover = async (file: File, fit: boolean) => {
     try {
       // 3:1 matches the banner's shape on a phone; 1200px wide stays sharp on retina screens.
-      set('cover', await resizeImage(file, { maxSize: 1200, quality: 0.82, aspect: 3 }));
+      set('cover', fit ? await fitBanner(file) : await resizeImage(file, { maxSize: 1200, quality: 0.82, aspect: 3 }));
+      setCoverFit(fit);
     } catch (err) {
       setError(errorMessage(err));
     }
+  };
+
+  const onCover = async (file: File | undefined) => {
+    if (!file) return;
+    setCoverFile(file);
+    // Very wide or very tall images (logos, wordmarks) lose too much when cropped to 3:1,
+    // so show them whole; photos fill the strip.
+    const { naturalWidth: w, naturalHeight: h } = await new Promise<HTMLImageElement>((resolve) => {
+      const img = new Image();
+      const url = URL.createObjectURL(file);
+      img.onload = img.onerror = () => {
+        URL.revokeObjectURL(url);
+        resolve(img);
+      };
+      img.src = url;
+    });
+    const ratio = w && h ? w / h : 3;
+    await renderCover(file, ratio > 3.6 || ratio < 1.2 || file.type === 'image/svg+xml');
   };
 
   const save = async (e: FormEvent) => {
@@ -351,16 +373,54 @@ export default function CardEditor() {
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <input ref={coverInput} type="file" accept="image/*" className="hidden" onChange={(e) => onCover(e.target.files?.[0])} />
+              <input
+                ref={coverInput}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  void onCover(e.target.files?.[0]);
+                  e.target.value = '';
+                }}
+              />
               <Button type="button" variant="secondary" onClick={() => coverInput.current?.click()}>
                 <ImagePlus className="size-4" /> {form.cover && !isBannerPreset(form.cover) ? 'Change your image' : 'Upload your own'}
               </Button>
               {form.cover && (
-                <Button type="button" variant="ghost" onClick={() => set('cover', '')}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => {
+                    set('cover', '');
+                    setCoverFile(null);
+                  }}
+                >
                   <X className="size-4" /> No image
                 </Button>
               )}
             </div>
+            {coverFile && form.cover.startsWith('data:') && (
+              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="How your image fits the banner">
+                <span className="text-sm font-medium text-slate-700">Your image:</span>
+                {[
+                  { fit: false, label: 'Fill the strip', hint: 'crops the edges' },
+                  { fit: true, label: 'Show whole image', hint: 'best for logos' },
+                ].map((o) => (
+                  <button
+                    key={o.label}
+                    type="button"
+                    aria-pressed={coverFit === o.fit}
+                    onClick={() => renderCover(coverFile, o.fit)}
+                    className={cx(
+                      'rounded-full px-3 py-2 text-xs font-semibold ring-offset-2',
+                      coverFit === o.fit ? 'bg-slate-900 text-white ring-2 ring-slate-900' : 'bg-white ring-1 ring-slate-300',
+                    )}
+                  >
+                    {o.label} <span className="font-normal opacity-75">· {o.hint}</span>
+                  </button>
+                ))}
+              </div>
+            )}
             {!form.cover && (
               <div className="space-y-2">
                 <p className="text-sm font-medium text-slate-700">Colour</p>
@@ -397,7 +457,7 @@ export default function CardEditor() {
                 </div>
               </div>
             )}
-            <p className="text-xs text-slate-500">Your own images are cropped to a wide 3:1 strip. Landscape photos, logos on a background, or textures work best.</p>
+            <p className="text-xs text-slate-500">Photos fill the strip and are cropped to a wide 3:1 shape. Logos and wide graphics are shown whole, above your profile photo. For the sharpest logo, upload a large PNG or an SVG.</p>
           </Section>
 
           {manager && team.length > 1 && (

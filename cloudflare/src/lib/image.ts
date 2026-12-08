@@ -59,6 +59,42 @@ export async function resizeImage(file: Blob, opts: { maxSize: number; quality?:
   return canvas.toDataURL('image/jpeg', opts.quality ?? 0.85);
 }
 
+/**
+ * Places a whole image (a logo, a wide graphic) on a 3:1 banner without cropping it.
+ * It sits in the top part of the strip, clear of the profile photo that overlaps the
+ * bottom middle, on a background matching the image's corner (white if transparent).
+ */
+export async function fitBanner(file: Blob): Promise<string> {
+  const img = await loadImage(file);
+  const W = 1200;
+  const H = 400;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const g = canvas.getContext('2d')!;
+
+  // Background: the colour of the image's top-left pixel, if it's solid.
+  const probe = document.createElement('canvas');
+  probe.width = probe.height = 1;
+  const pg = probe.getContext('2d', { willReadFrequently: true })!;
+  pg.drawImage(img, 0, 0, 1, 1, 0, 0, 1, 1);
+  const [r, gr, b, a] = pg.getImageData(0, 0, 1, 1).data;
+  g.fillStyle = a > 250 ? `rgb(${r},${gr},${b})` : '#ffffff';
+  g.fillRect(0, 0, W, H);
+
+  // Safe area: the top ~half of the strip, with side margins.
+  const boxW = W - 160;
+  const boxH = 170;
+  const iw = img.naturalWidth || 300;
+  const ih = img.naturalHeight || 100;
+  const scale = Math.min(boxW / iw, boxH / ih);
+  const w = iw * scale;
+  const h = ih * scale;
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(img, (W - w) / 2, 28 + (boxH - h) / 2, w, h);
+  return canvas.toDataURL('image/jpeg', 0.88);
+}
+
 /** Prepares a business-card photo for OCR; falls back to the original file (e.g. HEIC on desktop). */
 export async function prepareScanImage(file: File): Promise<string> {
   try {
