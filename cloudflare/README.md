@@ -159,3 +159,13 @@ the fields to a *Create/Update Contact* action. Delivery status per lead is show
 | `npm run db:remote` | Re-apply `schema.sql` to the remote D1 (idempotent) |
 | `npx wrangler d1 execute digital-cards-db --remote --command "SELECT slug, view_count FROM cards"` | Ad-hoc SQL |
 | `npx wrangler pages deployment tail --project-name digital-cards` | Live production logs |
+
+## Phone app (installable, no app store)
+
+Open `https://<your-site>/app` on your phone and sign in (admin password or team PIN).
+
+- **Android (Chrome):** tap **Install** on the banner, or ⋮ → *Add to Home screen*.
+- **iPhone (Safari):** Share → *Add to Home Screen*. The installed app keeps its own login, separate from Safari, so you sign in once more inside it.
+
+The app home has **Show my QR code** (full screen, keeps the screen awake), **Scan a business card**, and **Admin** (admin only).
+Long-press the icon on Android for the *Show my QR* and *Scan a card* shortcuts. Public card pages (`/c/...`) never offer the install prompt.

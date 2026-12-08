@@ -1,5 +1,5 @@
 import { NavLink, Outlet, Link } from 'react-router-dom';
-import { ChartColumn, IdCard, LogOut, ScanLine, Settings, Users } from 'lucide-react';
+import { ChartColumn, House, IdCard, LogOut, ScanLine, Settings, Users } from 'lucide-react';
 import LoginForm from '../../components/LoginForm';
 import { Alert, Button, FullPageSpinner, cx } from '../../components/ui';
 import { useSession } from '../../lib/session';
@@ -34,7 +34,10 @@ export default function AdminLayout() {
   return (
     <div className="min-h-screen pb-20 sm:pb-0">
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3">
+        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3">
+          <Link to="/app" className="-ml-1 rounded-lg p-1.5 text-slate-600 hover:bg-slate-100" aria-label="App home">
+            <House className="size-5" />
+          </Link>
           <Link to="/admin" className="font-bold">
             {appName}
           </Link>

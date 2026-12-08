@@ -10,7 +10,8 @@ const esc = (s: string) =>
 export const onRequestGet: PagesFunction<Env> = async (ctx) => {
   const url = new URL(ctx.request.url);
   const shell = await ctx.env.ASSETS.fetch(new URL('/', url));
-  let html = await shell.text();
+  // Public card visitors shouldn't be offered "Install app" — that's for the card owner's team.
+  let html = (await shell.text()).replace(/\s*<link rel="manifest"[^>]*>/, '');
   let row = null;
   try {
     row = await getActiveCardBySlug(ctx.env.DB, param(ctx, 'slug'));

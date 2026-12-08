@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Camera, CheckCircle2, ImagePlus, LogOut, RefreshCw, Send, UserPlus } from 'lucide-react';
+import { Camera, CheckCircle2, ChevronLeft, ImagePlus, LogOut, RefreshCw, Send, UserPlus } from 'lucide-react';
 import { EMPTY_CONTACT, type ContactInfo } from '../../shared/types';
 import LoginForm from '../components/LoginForm';
 import { Alert, Button, Field, FullPageSpinner, TextArea, TextInput, inputClass } from '../components/ui';
@@ -115,8 +115,13 @@ function Scanner({ onLogout, isAdmin }: { onLogout: () => void; isAdmin: boolean
 
   return (
     <div className="mx-auto min-h-screen max-w-md pb-10">
-      <header className="sticky top-0 z-10 flex items-center justify-between bg-slate-100/90 px-5 py-4 backdrop-blur">
-        <h1 className="text-lg font-bold">Scan a card</h1>
+      <header className="sticky top-0 z-10 flex items-center justify-between bg-slate-100/90 px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-4 backdrop-blur">
+        <div className="flex items-center gap-1">
+          <Link to="/app" className="-ml-2 rounded-lg p-2 text-slate-600 hover:bg-white" aria-label="Home">
+            <ChevronLeft className="size-5" />
+          </Link>
+          <h1 className="text-lg font-bold">Scan a card</h1>
+        </div>
         <div className="flex items-center gap-1">
           {isAdmin && (
             <Link to="/admin" className="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-white">

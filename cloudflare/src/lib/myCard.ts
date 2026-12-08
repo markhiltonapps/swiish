@@ -1,0 +1,34 @@
+import { useEffect, useState } from 'react';
+import { api } from './api';
+
+export interface CardRef {
+  id: number;
+  name: string;
+  slug: string;
+  photo_url?: string;
+}
+
+const KEY = 'app:my-card';
+
+/** The team's cards plus the one this phone has picked as "my card" (remembered in localStorage). */
+export function useMyCard(onAuthError: (err: unknown) => void) {
+  const [cards, setCards] = useState<CardRef[] | null>(null);
+  const [slug, setSlugState] = useState(() => localStorage.getItem(KEY) ?? '');
+
+  useEffect(() => {
+    api<{ cards: CardRef[] }>('/api/scan/cards')
+      .then((d) => setCards(d.cards))
+      .catch((err) => {
+        setCards([]);
+        onAuthError(err);
+      });
+  }, [onAuthError]);
+
+  const setSlug = (s: string) => {
+    localStorage.setItem(KEY, s);
+    setSlugState(s);
+  };
+
+  const card = cards?.find((c) => c.slug === slug) ?? (cards?.length === 1 ? cards[0] : undefined);
+  return { cards, card, setSlug };
+}
