@@ -183,15 +183,15 @@ function Hero() {
         <div className="absolute inset-0 bg-gradient-to-t from-[var(--nv-cream)] via-transparent to-transparent" />
         <div className="nv-scan absolute inset-0" />
       </div>
-      <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 pt-14 pb-16 sm:px-6 lg:grid-cols-[1.15fr_1fr] lg:pt-20 lg:pb-24">
+      <div className="relative mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] items-center gap-10 px-4 pt-14 pb-16 sm:px-6 lg:grid-cols-[1.15fr_1fr] lg:pt-20 lg:pb-24">
         <div>
-          <p className="font-display inline-flex items-center gap-2 rounded-full border-2 border-[var(--nv-border)] bg-[var(--nv-cream)] px-3 py-1 text-xs font-bold tracking-[0.2em] text-[var(--nv-orange-ink)] uppercase">
+          <p className="font-display inline-flex max-w-full flex-wrap items-center gap-2 rounded-full border-2 border-[var(--nv-border)] bg-[var(--nv-cream)] px-3 py-1 text-xs font-bold tracking-[0.12em] sm:tracking-[0.2em] text-[var(--nv-orange-ink)] uppercase">
             <span className="size-2.5 rounded-full bg-[var(--nv-orange)]" aria-hidden="true" />
             Live
-            <span className="text-[var(--nv-retro)]" aria-hidden="true">
+            <span className="hidden text-[var(--nv-retro)] min-[360px]:inline" aria-hidden="true">
               ·
             </span>
-            <span className="text-[var(--nv-retro)]">Digital business cards</span>
+            <span className="hidden text-[var(--nv-retro)] min-[360px]:inline">Digital business cards</span>
           </p>
           <h1 className="font-display mt-6 text-[2.6rem] leading-[1.05] font-bold tracking-[0.01em] uppercase sm:text-6xl">
             One scan.
@@ -199,7 +199,7 @@ function Hero() {
             You’re in their phone.
           </h1>
           <p className="mt-6 max-w-xl text-lg leading-relaxed text-[var(--nv-retro)] sm:text-xl">
-            <ProductName /> is a business card that lives on your phone. Hold up your QR code and they tap Save to Contacts. They send
+            <ProductName /> is a business card that lives on your phone. Hold up your QR code. They scan it and tap Save to Contacts. They send
             their details back, and the lead lands in your list and your CRM.
           </p>
           <div className="mt-8 flex flex-wrap gap-4">
@@ -242,7 +242,8 @@ function Showroom() {
         <div className="absolute inset-x-6 top-2.5 h-7 rounded-[50%] border-[3px] border-[var(--nv-teal)]" />
       </div>
       <figcaption className="font-display mt-3 text-center text-xs font-bold tracking-[0.18em] text-balance text-[var(--nv-retro)] uppercase">
-        Sample card · Your colours, your links
+        Sample card<span className="sr-only">:</span>
+        <span className="block">Your colours, your links</span>
       </figcaption>
     </figure>
   );
@@ -252,7 +253,7 @@ function HowItWorks() {
   const steps = [
     { icon: Contact, title: 'Make your card', text: 'Add your photo, phone, email, links and colours.' },
     { icon: QrCode, title: 'Show your code', text: 'Hold up your QR code, or text your link. They don’t need an app.' },
-    { icon: Send, title: 'Get theirs back', text: 'They tap Save to Contacts, then Share Your Info. Their details land in your leads.' },
+    { icon: Send, title: 'Get their details', text: 'They tap Save to Contacts, then Share Your Info. Their details land in your leads.' },
   ];
   return (
     <section id="how" className="nv-plate scroll-mt-20 py-20">
@@ -605,7 +606,7 @@ function Footer() {
             </nav>
           </div>
           <div className="mt-10 flex flex-wrap items-end justify-between gap-4 border-t-2 border-[rgba(246,245,238,0.25)] pt-6">
-            <p className="font-display text-sm font-bold tracking-[0.3em] uppercase">
+            <p className="font-display text-sm font-bold tracking-[0.2em] whitespace-nowrap uppercase sm:tracking-[0.3em]">
               <span aria-hidden="true" className="text-[var(--nv-mustard)]">
                 ★{' '}
               </span>
