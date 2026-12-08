@@ -1,3 +1,4 @@
+import { isBannerPreset } from '../shared/banners';
 import type { CardInput, ContactInfo, SocialLink, ThemeMode } from '../shared/types';
 import { MAX_SOCIAL_LABEL, SOCIAL_TYPES, normalizeSocialUrl, normalizeUrl } from '../shared/social';
 import { SLUG_RE } from '../shared/util';
@@ -117,7 +118,7 @@ export function sanitizeCard(body: Record<string, unknown>): CardInput {
     theme_color: hexColor(body.theme_color, '#2563eb'),
     theme_mode: mode,
     banner_color: hexColor(body.banner_color, ''),
-    cover: image(body.cover, 'Banner image'),
+    cover: typeof body.cover === 'string' && isBannerPreset(body.cover) ? body.cover : image(body.cover, 'Banner image'),
     webhook_url: url(body.webhook_url, 'Webhook URL'),
     is_active: body.is_active === undefined ? true : Boolean(body.is_active),
   };

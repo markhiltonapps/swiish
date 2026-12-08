@@ -1,6 +1,7 @@
+import { BANNER_PRESETS, bannerPath, isBannerPreset } from '../../../shared/banners';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ChevronLeft, Eye, ImagePlus, Plus, Trash2, X } from 'lucide-react';
+import { Check, ChevronLeft, Eye, ImagePlus, Plus, Trash2, X } from 'lucide-react';
 import type { AdminCard, CardInput, PublicCard } from '../../../shared/types';
 import { MAX_SOCIAL_LABEL, SOCIAL_TYPES, socialLabel } from '../../../shared/social';
 import { slugify } from '../../../shared/util';
@@ -319,14 +320,44 @@ export default function CardEditor() {
                   : { background: `linear-gradient(135deg, ${form.banner_color || form.theme_color}, color-mix(in srgb, ${form.banner_color || form.theme_color} 70%, #000))` }
               }
             />
+            <div>
+              <p className="mb-2 text-sm font-medium text-slate-700">Pick a banner</p>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                {BANNER_PRESETS.map((b) => {
+                  const path = bannerPath(b.id);
+                  const selected = form.cover === path;
+                  return (
+                    <button
+                      key={b.id}
+                      type="button"
+                      onClick={() => set('cover', path)}
+                      aria-pressed={selected}
+                      title={b.label}
+                      className={cx(
+                        'group relative h-14 overflow-hidden rounded-xl bg-cover bg-center ring-offset-2 transition',
+                        selected ? 'ring-2 ring-slate-900' : 'ring-1 ring-black/10 hover:ring-slate-400',
+                      )}
+                      style={{ backgroundImage: `url("${path}")` }}
+                    >
+                      <span className="absolute inset-x-0 bottom-0 bg-black/45 px-1.5 py-0.5 text-left text-[11px] font-medium text-white">{b.label}</span>
+                      {selected && (
+                        <span className="absolute top-1 right-1 flex size-5 items-center justify-center rounded-full bg-white text-slate-900 shadow">
+                          <Check className="size-3.5" strokeWidth={3} />
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
             <div className="flex flex-wrap items-center gap-2">
               <input ref={coverInput} type="file" accept="image/*" className="hidden" onChange={(e) => onCover(e.target.files?.[0])} />
               <Button type="button" variant="secondary" onClick={() => coverInput.current?.click()}>
-                <ImagePlus className="size-4" /> {form.cover ? 'Change image' : 'Upload image'}
+                <ImagePlus className="size-4" /> {form.cover && !isBannerPreset(form.cover) ? 'Change your image' : 'Upload your own'}
               </Button>
               {form.cover && (
                 <Button type="button" variant="ghost" onClick={() => set('cover', '')}>
-                  <X className="size-4" /> Remove image
+                  <X className="size-4" /> No image
                 </Button>
               )}
             </div>
@@ -366,7 +397,7 @@ export default function CardEditor() {
                 </div>
               </div>
             )}
-            <p className="text-xs text-slate-500">Images are cropped to a wide 3:1 strip. Landscape photos, logos on a background, or textures work best.</p>
+            <p className="text-xs text-slate-500">Your own images are cropped to a wide 3:1 strip. Landscape photos, logos on a background, or textures work best.</p>
           </Section>
 
           {manager && team.length > 1 && (
