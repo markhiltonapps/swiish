@@ -1,0 +1,18 @@
+# Copy to .dev.vars for local development (`cp .dev.vars.example .dev.vars`).
+# .dev.vars is git-ignored. In production set these with `wrangler pages secret put`.
+
+# Required: password for /admin (and /scan).
+ADMIN_PASSWORD=change-me-to-something-long
+
+# Optional: a separate, lower-privilege PIN that unlocks only the /scan page
+# (handy for sales reps who should not see the admin dashboard).
+SCAN_PIN=2468
+
+# Optional: key used to sign login sessions. Defaults to a value derived from
+# ADMIN_PASSWORD (so changing the password logs everyone out).
+# SESSION_SECRET=a-long-random-string
+
+# OCR for the paper card scanner. Gemini is used by default when its key is set.
+GEMINI_API_KEY=
+# OPENAI_API_KEY=
+# OCR_PROVIDER=openai

@@ -1,0 +1,121 @@
+import type { CardInput, ContactInfo, SocialLink, ThemeMode } from '../shared/types';
+import { SOCIAL_TYPES, normalizeSocialUrl, normalizeUrl } from '../shared/social';
+import { SLUG_RE } from '../shared/util';
+import { HttpError } from './http';
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MAX_PHOTO_CHARS = 900_000; // ~650 KB image; the admin UI resizes to ~40 KB
+
+export function str(value: unknown, max: number): string {
+  if (value === null || value === undefined) return '';
+  return String(value).replace(/\u0000/g, '').trim().slice(0, max);
+}
+
+function multiline(value: unknown, max: number): string {
+  return str(value, max).replace(/\r\n?/g, '\n');
+}
+
+function email(value: unknown, field = 'Email'): string {
+  const v = str(value, 254);
+  if (v && !EMAIL_RE.test(v)) throw new HttpError(400, `${field} doesn't look like a valid email address`);
+  return v;
+}
+
+function url(value: unknown, field: string): string {
+  const raw = str(value, 2000);
+  if (!raw) return '';
+  const v = normalizeUrl(raw);
+  if (!v) throw new HttpError(400, `${field} must be a valid web address`);
+  return v;
+}
+
+function phone(value: unknown): string {
+  return str(value, 40).replace(/[^\d+()\-.\s#*x]/gi, '');
+}
+
+export function sanitizeContact(body: Record<string, unknown>, { strict = true } = {}): ContactInfo {
+  const safeEmail = (v: unknown) => {
+    try {
+      return email(v);
+    } catch (e) {
+      if (strict) throw e;
+      return '';
+    }
+  };
+  const safeUrl = (v: unknown) => {
+    try {
+      return url(v, 'Website');
+    } catch (e) {
+      if (strict) throw e;
+      return '';
+    }
+  };
+  return {
+    name: str(body.name, 120),
+    title: str(body.title, 120),
+    company: str(body.company, 120),
+    phone: phone(body.phone),
+    email: safeEmail(body.email),
+    website: safeUrl(body.website),
+    address: multiline(body.address, 300),
+    notes: multiline(body.notes, 2000),
+  };
+}
+
+function photo(value: unknown): string {
+  const v = str(value, MAX_PHOTO_CHARS + 100);
+  if (!v) return '';
+  if (v.startsWith('data:')) {
+    if (!/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(v)) throw new HttpError(400, 'Photo must be a JPEG, PNG, WebP or GIF image');
+    if (v.length > MAX_PHOTO_CHARS) throw new HttpError(400, 'Photo is too large');
+    return v;
+  }
+  const u = normalizeUrl(v);
+  if (!u.startsWith('https://')) throw new HttpError(400, 'Photo URL must start with https://');
+  return u;
+}
+
+function socials(value: unknown): SocialLink[] {
+  if (!Array.isArray(value)) return [];
+  const out: SocialLink[] = [];
+  for (const item of value.slice(0, 15)) {
+    if (!item || typeof item !== 'object') continue;
+    const rec = item as Record<string, unknown>;
+    const type = str(rec.type, 20);
+    if (!(type in SOCIAL_TYPES)) continue;
+    const u = normalizeSocialUrl(type, str(rec.url, 500));
+    if (u) out.push({ type, url: u });
+  }
+  return out;
+}
+
+export function sanitizeCard(body: Record<string, unknown>): CardInput {
+  const slug = str(body.slug, 64).toLowerCase();
+  if (!SLUG_RE.test(slug)) throw new HttpError(400, 'Link name (slug) may only contain lowercase letters, numbers and dashes');
+  const name = str(body.name, 120);
+  if (!name) throw new HttpError(400, 'Name is required');
+  const color = str(body.theme_color, 7).toLowerCase();
+  const mode: ThemeMode = body.theme_mode === 'dark' ? 'dark' : 'light';
+  return {
+    slug,
+    name,
+    title: str(body.title, 120),
+    company: str(body.company, 120),
+    bio: multiline(body.bio, 1000),
+    phone: phone(body.phone),
+    email: email(body.email),
+    website: url(body.website, 'Website'),
+    booking_url: url(body.booking_url, 'Booking link'),
+    address: multiline(body.address, 300),
+    photo: photo(body.photo),
+    socials: socials(body.socials),
+    theme_color: /^#[0-9a-f]{6}$/.test(color) ? color : '#2563eb',
+    theme_mode: mode,
+    webhook_url: url(body.webhook_url, 'Webhook URL'),
+    is_active: body.is_active === undefined ? true : Boolean(body.is_active),
+  };
+}
+
+export function webhookUrl(value: unknown): string {
+  return url(value, 'Webhook URL');
+}

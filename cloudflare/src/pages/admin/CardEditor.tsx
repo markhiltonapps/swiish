@@ -1,0 +1,309 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ChevronLeft, Eye, ImagePlus, Plus, Trash2, X } from 'lucide-react';
+import type { AdminCard, CardInput, PublicCard } from '../../../shared/types';
+import { SOCIAL_TYPES } from '../../../shared/social';
+import { slugify } from '../../../shared/util';
+import CardView from '../../components/CardView';
+import { Alert, Avatar, Button, Field, Modal, Spinner, TextArea, TextInput, cx, inputClass } from '../../components/ui';
+import { api, errorMessage } from '../../lib/api';
+import { resizeImage } from '../../lib/image';
+
+const PRESET_COLORS = ['#2563eb', '#0f172a', '#7c3aed', '#db2777', '#dc2626', '#ea580c', '#ca8a04', '#16a34a', '#0d9488', '#0891b2'];
+
+const BLANK: CardInput = {
+  slug: '',
+  name: '',
+  title: '',
+  company: '',
+  bio: '',
+  phone: '',
+  email: '',
+  website: '',
+  booking_url: '',
+  address: '',
+  photo: '',
+  socials: [],
+  theme_color: '#2563eb',
+  theme_mode: 'light',
+  webhook_url: '',
+  is_active: true,
+};
+
+export default function CardEditor() {
+  const { id } = useParams();
+  const isNew = !id;
+  const navigate = useNavigate();
+  const [form, setForm] = useState<CardInput>(BLANK);
+  const [loaded, setLoaded] = useState(isNew);
+  const [slugTouched, setSlugTouched] = useState(!isNew);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [testing, setTesting] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (isNew) return;
+    api<{ card: AdminCard }>(`/api/admin/cards/${id}`)
+      .then(({ card }) => {
+        const { id: _id, photo_url: _p, view_count: _v, scan_count: _s, vcard_count: _vc, lead_count: _l, created_at: _c, updated_at: _u, ...input } = card;
+        setForm(input);
+        setLoaded(true);
+      })
+      .catch((err) => setError(errorMessage(err)));
+  }, [id, isNew]);
+
+  const set = <K extends keyof CardInput>(key: K, value: CardInput[K]) =>
+    setForm((f) => {
+      const next = { ...f, [key]: value };
+      if (key === 'name' && !slugTouched) next.slug = slugify(String(value));
+      return next;
+    });
+
+  const onPhoto = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      set('photo', await resizeImage(file, { maxSize: 480, quality: 0.85, square: true }));
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  };
+
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setError('');
+    setNotice('');
+    try {
+      const body = { ...form, socials: form.socials.filter((s) => s.url.trim()) };
+      if (isNew) {
+        const { card } = await api<{ card: AdminCard }>('/api/admin/cards', { body });
+        navigate(`/admin/cards/${card.id}`, { replace: true });
+        setNotice('Card created.');
+      } else {
+        await api(`/api/admin/cards/${id}`, { method: 'PUT', body });
+        setNotice('Saved.');
+      }
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setSaving(false);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const testWebhook = async () => {
+    setTesting(true);
+    setNotice('');
+    setError('');
+    try {
+      const { status } = await api<{ status: string }>('/api/admin/webhook-test', { body: { url: form.webhook_url } });
+      status === 'sent' ? setNotice('Test webhook delivered.') : setError(`Test webhook ${status}`);
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setTesting(false);
+    }
+  };
+
+  if (!loaded) return error ? <Alert>{error}</Alert> : <Spinner />;
+
+  const previewCard: PublicCard = { ...form, photo_url: form.photo };
+  const publicUrl = `${window.location.origin}/c/${form.slug || 'your-name'}`;
+
+  return (
+    <form onSubmit={save} className="space-y-5">
+      <div className="flex items-center gap-2">
+        <Link to="/admin" className="rounded-lg p-2 text-slate-500 hover:bg-slate-200" aria-label="Back">
+          <ChevronLeft className="size-5" />
+        </Link>
+        <h1 className="flex-1 truncate text-2xl font-bold">{isNew ? 'New card' : form.name || 'Edit card'}</h1>
+        <Button type="button" variant="secondary" className="lg:hidden" onClick={() => setPreviewOpen(true)}>
+          <Eye className="size-4" /> Preview
+        </Button>
+        <Button type="submit" loading={saving}>
+          {isNew ? 'Create' : 'Save'}
+        </Button>
+      </div>
+      {error && <Alert>{error}</Alert>}
+      {notice && <Alert kind="success">{notice}</Alert>}
+
+      <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
+        <div className="space-y-5">
+          <Section title="Profile">
+            <div className="flex items-center gap-4">
+              <Avatar name={form.name} photoUrl={form.photo} className="size-20 shrink-0 rounded-full text-xl" />
+              <div className="flex flex-wrap gap-2">
+                <input ref={fileInput} type="file" accept="image/*" className="hidden" onChange={(e) => onPhoto(e.target.files?.[0])} />
+                <Button type="button" variant="secondary" onClick={() => fileInput.current?.click()}>
+                  <ImagePlus className="size-4" /> Upload photo
+                </Button>
+                {form.photo && (
+                  <Button type="button" variant="ghost" onClick={() => set('photo', '')}>
+                    <X className="size-4" /> Remove
+                  </Button>
+                )}
+              </div>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <TextInput label="Full name *" required value={form.name} onChange={(e) => set('name', e.target.value)} />
+              <TextInput label="Job title" value={form.title} onChange={(e) => set('title', e.target.value)} />
+              <TextInput label="Company" value={form.company} onChange={(e) => set('company', e.target.value)} />
+              <TextInput
+                label="Link name *"
+                required
+                pattern="[a-z0-9](?:[a-z0-9\-]{0,62}[a-z0-9])?"
+                value={form.slug}
+                onChange={(e) => {
+                  setSlugTouched(true);
+                  set('slug', e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''));
+                }}
+                hint={<span className="break-all">{publicUrl}</span>}
+              />
+            </div>
+            <TextArea label="Bio" rows={4} maxLength={1000} value={form.bio} onChange={(e) => set('bio', e.target.value)} />
+          </Section>
+
+          <Section title="Contact details">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <TextInput label="Phone" type="tel" value={form.phone} onChange={(e) => set('phone', e.target.value)} placeholder="+1 555 0100" />
+              <TextInput label="Email" type="email" value={form.email} onChange={(e) => set('email', e.target.value)} />
+              <TextInput label="Website" value={form.website} onChange={(e) => set('website', e.target.value)} placeholder="example.com" />
+              <TextInput
+                label="Booking link"
+                value={form.booking_url}
+                onChange={(e) => set('booking_url', e.target.value)}
+                placeholder="calendly.com/you"
+              />
+            </div>
+            <TextArea label="Address" rows={2} value={form.address} onChange={(e) => set('address', e.target.value)} />
+          </Section>
+
+          <Section title="Social links">
+            {form.socials.map((s, i) => (
+              <div key={i} className="flex gap-2">
+                <select
+                  className={cx(inputClass, 'w-36 shrink-0')}
+                  value={s.type}
+                  onChange={(e) => set('socials', form.socials.map((x, j) => (j === i ? { ...x, type: e.target.value } : x)))}
+                  aria-label="Network"
+                >
+                  {Object.entries(SOCIAL_TYPES).map(([k, v]) => (
+                    <option key={k} value={k}>
+                      {v.label}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  className={inputClass}
+                  placeholder="URL or @handle"
+                  value={s.url}
+                  onChange={(e) => set('socials', form.socials.map((x, j) => (j === i ? { ...x, url: e.target.value } : x)))}
+                  aria-label="Link"
+                />
+                <Button type="button" variant="ghost" className="px-2" onClick={() => set('socials', form.socials.filter((_, j) => j !== i))} aria-label="Remove link">
+                  <Trash2 className="size-4" />
+                </Button>
+              </div>
+            ))}
+            <Button type="button" variant="secondary" onClick={() => set('socials', [...form.socials, { type: 'linkedin', url: '' }])}>
+              <Plus className="size-4" /> Add link
+            </Button>
+          </Section>
+
+          <Section title="Theme">
+            <div className="flex flex-wrap items-center gap-2">
+              {PRESET_COLORS.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => set('theme_color', c)}
+                  className={cx('size-9 rounded-full ring-offset-2 transition', form.theme_color === c ? 'ring-2 ring-slate-900' : 'ring-1 ring-black/10')}
+                  style={{ background: c }}
+                  aria-label={`Use colour ${c}`}
+                />
+              ))}
+              <label className="ml-1 flex items-center gap-2 text-sm text-slate-600">
+                <input type="color" value={form.theme_color} onChange={(e) => set('theme_color', e.target.value)} className="size-9 cursor-pointer rounded" />
+                Custom
+              </label>
+            </div>
+            <div className="flex gap-2">
+              {(['light', 'dark'] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => set('theme_mode', m)}
+                  className={cx(
+                    'flex-1 rounded-xl px-4 py-2.5 text-sm font-semibold capitalize ring-1',
+                    form.theme_mode === m ? 'bg-slate-900 text-white ring-slate-900' : 'bg-white ring-slate-300',
+                  )}
+                >
+                  {m}
+                </button>
+              ))}
+            </div>
+          </Section>
+
+          <Section title="CRM webhook">
+            <Field
+              label="Webhook URL"
+              hint="Leads from this card's “Share Your Info” form (and scans attributed to this person) are POSTed here as JSON — e.g. a GoHighLevel, Zapier or Make inbound webhook. Leave blank to use the default from Settings."
+            >
+              {(fid) => (
+                <div className="flex gap-2">
+                  <input
+                    id={fid}
+                    className={inputClass}
+                    placeholder="https://services.leadconnectorhq.com/hooks/…"
+                    value={form.webhook_url}
+                    onChange={(e) => set('webhook_url', e.target.value)}
+                  />
+                  <Button type="button" variant="secondary" loading={testing} disabled={!form.webhook_url} onClick={testWebhook}>
+                    Test
+                  </Button>
+                </div>
+              )}
+            </Field>
+          </Section>
+
+          <Section title="Visibility">
+            <label className="flex items-center gap-3">
+              <input type="checkbox" className="size-5 accent-slate-900" checked={form.is_active} onChange={(e) => set('is_active', e.target.checked)} />
+              <span className="text-sm">
+                <span className="font-medium">Card is live</span>
+                <span className="block text-slate-500">Turn off to hide the card without deleting it.</span>
+              </span>
+            </label>
+          </Section>
+        </div>
+
+        <aside className="hidden lg:block">
+          <div className="sticky top-20">
+            <p className="mb-2 text-xs font-semibold tracking-wider text-slate-400 uppercase">Live preview</p>
+            <div className="h-[760px] overflow-y-auto rounded-[2.5rem] border-8 border-slate-900 shadow-2xl">
+              <CardView card={previewCard} preview />
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <Modal open={previewOpen} onClose={() => setPreviewOpen(false)} title="Preview">
+        <div className="-mx-5 -mb-5 overflow-hidden">
+          <CardView card={previewCard} preview />
+        </div>
+      </Modal>
+    </form>
+  );
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="space-y-4 rounded-3xl bg-white p-5 ring-1 ring-slate-200">
+      <h2 className="font-semibold">{title}</h2>
+      {children}
+    </section>
+  );
+}

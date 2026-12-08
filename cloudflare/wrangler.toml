@@ -1,0 +1,19 @@
+# Cloudflare Pages configuration.
+# `wrangler pages dev` and `wrangler pages deploy` both read this file.
+name = "digital-cards"
+compatibility_date = "2025-11-01"
+pages_build_output_dir = "./dist"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "digital-cards-db"
+# Replace with the id printed by `npx wrangler d1 create digital-cards-db`.
+# (Local development works with the placeholder.)
+database_id = "00000000-0000-0000-0000-000000000000"
+
+[vars]
+APP_NAME = "Digital Cards"
+# Which OCR provider to use: "gemini" (default when GEMINI_API_KEY is set) or "openai".
+# OCR_PROVIDER = "gemini"
+GEMINI_MODEL = "gemini-3.8-flash"
+OPENAI_MODEL = "gpt-6.1-terra"

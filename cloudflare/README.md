@@ -1,0 +1,161 @@
+# Digital Business Cards on Cloudflare Pages
+
+A mobile-first digital business card app (Blinq-style) that runs entirely on Cloudflare's free tier:
+**Cloudflare Pages** (static React app) + **Pages Functions** (API) + **D1** (SQLite).
+
+## Features
+
+| Route | What it does |
+| --- | --- |
+| `/c/:slug` | Public card: photo, name, title, company, bio, phone, email, website, booking link, address, social links, per-card colour + light/dark theme. Server-rendered with Open Graph tags so links unfurl nicely. |
+| **Save to Contacts** | `GET /api/vcard/:slug` returns a vCard 3.0 `.vcf` (with photo) that iOS and Android open in the native "add contact" sheet. |
+| **Share My QR** | QR code for the card URL, with a toggle to encode the direct `.vcf` download instead. Copy link / native share / PNG download. |
+| **Share Your Info** | Visitors send their name, phone, email, company and notes back. Saved to D1 and POSTed to the card's CRM webhook (e.g. GoHighLevel). Honeypot + per-IP rate limit. |
+| `/scan` | Paper card scanner (admin password or `SCAN_PIN`). Snap a photo → AI vision OCR (Gemini by default, OpenAI optional) → editable review form → **Download .vcf to Phone** or **Save to Leads & Send to CRM Webhook**. |
+| `/admin` | Password-protected dashboard: create/edit/delete team cards with live preview, analytics (views, QR scans, contact saves, leads – lifetime and daily), leads list with search/filters, CSV export, webhook settings + test button. |
+
+Analytics: a view is counted once per browser session (by the browser, so link-preview bots don't inflate it). QR codes carry `?src=qr`, so QR scans are counted separately. Every `.vcf` download is counted as a contact save.
+
+## Project layout
+
+```
+cloudflare/
+├── functions/            Cloudflare Pages Functions (file-based routes)
+│   ├── api/              /api/* endpoints (public, auth, scan, admin)
+│   └── c/[slug].ts       server-renders /c/:slug with OG tags + inlined card data
+├── server/               backend helpers (auth, D1 queries, validation, OCR, webhooks)
+├── shared/               code shared by browser + server (types, vCard builder)
+├── src/                  React + Tailwind frontend (Vite)
+├── public/               static files (_headers, favicon, robots.txt)
+├── schema.sql            D1 schema
+├── wrangler.toml         Pages + D1 configuration
+└── .dev.vars.example     local secrets template
+```
+
+## Prerequisites
+
+- Node.js 20+ and npm
+- A Cloudflare account (free plan is fine). Wrangler is installed locally as a dev dependency — use `npx wrangler`.
+- A Gemini API key for the scanner (free tier available at <https://aistudio.google.com/apikey>). Optional: an OpenAI key instead.
+
+## 1. Install
+
+```bash
+cd cloudflare
+npm install
+```
+
+## 2. Run locally
+
+```bash
+cp .dev.vars.example .dev.vars        # then edit ADMIN_PASSWORD, SCAN_PIN, GEMINI_API_KEY
+npm run db:local                      # = npx wrangler d1 execute DB --local --file=schema.sql
+npm run preview                       # builds, then serves app + functions + local D1 on http://localhost:8788
+```
+
+Open <http://localhost:8788/admin>, sign in with `ADMIN_PASSWORD`, create a card, then open `/c/<slug>`.
+
+For frontend work with hot reload run `npm run build` once, then `npm run dev`: Vite serves the UI on
+<http://localhost:5173> and proxies `/api` to `wrangler pages dev` on :8788.
+
+To test on your phone, use the LAN address of your computer, or a tunnel such as `npx cloudflared tunnel --url http://localhost:8788`
+(the camera picker and contact import work best over HTTPS).
+
+## 3. Deploy to Cloudflare
+
+```bash
+npx wrangler login
+```
+
+Create the D1 database and copy the printed `database_id` into `wrangler.toml` (replacing the zeros):
+
+```bash
+npx wrangler d1 create digital-cards-db
+```
+
+Create the tables in the remote database:
+
+```bash
+npx wrangler d1 execute digital-cards-db --remote --file=schema.sql
+```
+
+Create the Pages project (the name must match `name` in `wrangler.toml`):
+
+```bash
+npx wrangler pages project create digital-cards --production-branch main
+```
+
+Set the secrets (each command prompts for the value):
+
+```bash
+npx wrangler pages secret put ADMIN_PASSWORD --project-name digital-cards
+```
+
+```bash
+npx wrangler pages secret put GEMINI_API_KEY --project-name digital-cards
+```
+
+Optional secrets: `SCAN_PIN` (scanner-only PIN), `OPENAI_API_KEY` (plus `OCR_PROVIDER=openai` to prefer it), `SESSION_SECRET`.
+
+```bash
+npx wrangler pages secret put SCAN_PIN --project-name digital-cards
+```
+
+Build and deploy to production:
+
+```bash
+npm run deploy                        # = npm run build && npx wrangler pages deploy --branch main
+```
+
+Your app is live at `https://digital-cards.pages.dev` (custom domains: Pages project → Custom domains in the dashboard).
+Bindings (`DB`) and `[vars]` come from `wrangler.toml` on every deploy. Secrets apply to new deployments, so deploy again after changing one.
+
+> `--branch main` matters: without it, Wrangler uses your current git branch name and creates a *preview*
+> deployment, which does not get the production secrets.
+
+### Deploying from Git instead
+
+In the Cloudflare dashboard you can connect the repository to the Pages project instead: set the root directory to
+`cloudflare`, build command `npm run build`, output directory `dist`. Keep the `database_id` in `wrangler.toml`.
+
+## Configuration reference
+
+| Name | Kind | Purpose |
+| --- | --- | --- |
+| `ADMIN_PASSWORD` | secret, **required** | Unlocks `/admin` and `/scan`. |
+| `SCAN_PIN` | secret | Lower-privilege code that unlocks only `/scan`. |
+| `GEMINI_API_KEY` | secret | Enables scanner OCR via Gemini (default provider). |
+| `OPENAI_API_KEY` | secret | Alternative OCR provider. |
+| `SESSION_SECRET` | secret | Signs login cookies. Defaults to a value derived from the passwords, so changing them signs everyone out. |
+| `OCR_PROVIDER` | var | `gemini` or `openai`; only needed when both keys are set. |
+| `GEMINI_MODEL` | var | Default `gemini-3.8-flash`. `gemini-3.5-flash-lite` is cheaper/faster. |
+| `OPENAI_MODEL` | var | Default `gpt-6.1-terra`. |
+| `APP_NAME` | var | Name shown in the admin and scanner. |
+
+Logins are throttled to 10 failed attempts per IP per 15 minutes. Sessions last 7 days (HttpOnly, SameSite=Strict cookie).
+
+## CRM webhooks (GoHighLevel, Zapier, Make…)
+
+Each card has an optional webhook URL; **Settings → Default CRM webhook** covers cards without one and unassigned scans.
+New leads are POSTed as JSON (the full shape is shown on the Settings page):
+
+```json
+{ "event": "lead.created", "source": "exchange", "full_name": "Ada Lovelace", "first_name": "Ada",
+  "last_name": "Lovelace", "email": "ada@example.com", "phone": "+44 20 7946 0000", "company_name": "…",
+  "title": "…", "website": "…", "address": "…", "notes": "…", "tags": ["digital-card", "card-exchange"],
+  "card": { "slug": "jane", "name": "Jane Doe", "url": "https://…/c/jane" }, "created_at": "…" }
+```
+
+For GoHighLevel: create a Workflow with the **Inbound Webhook** trigger, paste its URL into the card, click **Test**, then map
+the fields to a *Create/Update Contact* action. Delivery status per lead is shown in the Leads list and the CSV export.
+
+## Useful commands
+
+| Command | Description |
+| --- | --- |
+| `npm run typecheck` | TypeScript check for the frontend and the Functions |
+| `npm run build` | Typecheck + production build into `dist/` |
+| `npm run preview` | Build and run locally with Functions + local D1 |
+| `npm run db:remote` | Re-apply `schema.sql` to the remote D1 (idempotent) |
+| `npx wrangler d1 execute digital-cards-db --remote --command "SELECT slug, view_count FROM cards"` | Ad-hoc SQL |
+| `npx wrangler pages deployment tail --project-name digital-cards` | Live production logs |
