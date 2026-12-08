@@ -183,9 +183,9 @@ export default function CardEditor() {
 
           <Section title="Social links">
             {form.socials.map((s, i) => (
-              <div key={i} className="flex gap-2">
+              <div key={i} className="grid grid-cols-[7.5rem_minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-[9rem_minmax(0,1fr)_auto]">
                 <select
-                  className={cx(inputClass, 'w-36 shrink-0')}
+                  className={inputClass}
                   value={s.type}
                   onChange={(e) => set('socials', form.socials.map((x, j) => (j === i ? { ...x, type: e.target.value } : x)))}
                   aria-label="Network"
