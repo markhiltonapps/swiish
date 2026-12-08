@@ -1,5 +1,6 @@
 // GET /c/:slug — serves the SPA shell with the card data inlined (no extra API round trip)
 // and Open Graph tags so shared links unfurl nicely in iMessage, WhatsApp, Slack, LinkedIn…
+import { plainBio } from '../../shared/bio';
 import { getActiveCardBySlug, toPublicCard } from '../../server/db';
 import type { Env } from '../../server/env';
 import { param } from '../../server/http';
@@ -23,7 +24,7 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
   }
   const card = toPublicCard(row);
   const title = card.name + (card.title || card.company ? ` — ${[card.title, card.company].filter(Boolean).join(', ')}` : '');
-  const description = card.bio || `Save ${card.name}'s contact details in one tap.`;
+  const description = plainBio(card.bio) || `Save ${card.name}'s contact details in one tap.`;
   const image = card.photo_url ? new URL(card.photo_url, url).toString() : '';
   const data = JSON.stringify(card).replace(/</g, '\\u003c').replace(/[\u2028\u2029]/g, (c) => (c === '\u2028' ? '\\u2028' : '\\u2029'));
   const head = [

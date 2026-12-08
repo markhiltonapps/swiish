@@ -106,7 +106,7 @@ export function sanitizeCard(body: Record<string, unknown>): CardInput {
     name,
     title: str(body.title, 120),
     company: str(body.company, 120),
-    bio: multiline(body.bio, 1000),
+    bio: multiline(body.bio, 2000),
     phone: phone(body.phone),
     email: email(body.email),
     website: url(body.website, 'Website'),

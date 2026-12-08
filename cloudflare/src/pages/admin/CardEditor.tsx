@@ -200,7 +200,19 @@ export default function CardEditor() {
                 hint={<span className="break-all">{publicUrl}</span>}
               />
             </div>
-            <TextArea label="Bio" rows={4} maxLength={1000} value={form.bio} onChange={(e) => set('bio', e.target.value)} />
+            <TextArea
+                label="About"
+                rows={8}
+                maxLength={2000}
+                value={form.bio}
+                onChange={(e) => set('bio', e.target.value)}
+                hint={
+                  <>
+                    Start a line with • or - for a bullet. In a bullet, “Name: details” shows the name in bold. Leave a blank line between
+                    paragraphs. Put **double asterisks** around words to make them bold.
+                  </>
+                }
+              />
           </Section>
 
           <Section title="Contact details">

@@ -4,6 +4,7 @@ import { BRAND } from '../../shared/brand';
 import AtomMark from './AtomMark';
 import type { PublicCard } from '../../shared/types';
 import { socialLabel } from '../../shared/social';
+import { bioInline, parseBio } from '../../shared/bio';
 import { displayUrl, readableTextColor, telHref } from '../../shared/util';
 import { Avatar, cx } from './ui';
 
@@ -108,7 +109,7 @@ export default function CardView({ card, preview, onShareInfo, onShowQr }: Props
         {card.bio && (
           <section className={cx('mx-5 mt-4 rounded-2xl p-5 ring-1', surface)}>
             <h2 className={cx('mb-2 text-xs font-semibold tracking-wider uppercase', muted)}>About</h2>
-            <p className="text-[15px] leading-relaxed whitespace-pre-line">{card.bio}</p>
+            <Bio text={card.bio} />
           </section>
         )}
 
@@ -186,5 +187,59 @@ function Row({
         </span>
       </a>
     </li>
+  );
+}
+
+function Inline({ text }: { text: string }) {
+  return (
+    <>
+      {bioInline(text).map((part, i) =>
+        part.bold ? (
+          <strong key={i} className="font-semibold">
+            {part.text}
+          </strong>
+        ) : (
+          part.text
+        ),
+      )}
+    </>
+  );
+}
+
+/** The About text, with bullets, bold terms and paragraphs (see shared/bio.ts). */
+function Bio({ text }: { text: string }) {
+  return (
+    <div className="space-y-3 text-[15px] leading-relaxed">
+      {parseBio(text).map((block, i) =>
+        block.type === 'p' ? (
+          <p key={i}>
+            {block.lines.map((line, j) => (
+              <span key={j}>
+                {j > 0 && <br />}
+                <Inline text={line} />
+              </span>
+            ))}
+          </p>
+        ) : (
+          <ul key={i} className="space-y-2.5">
+            {block.items.map((item, j) => (
+              <li key={j} className="flex gap-3">
+                <span aria-hidden="true" className="mt-[0.6em] size-1.5 shrink-0 rounded-full bg-[var(--brand)]" />
+                <span>
+                  {item.term && (
+                    <>
+                      <strong className="font-semibold">
+                        <Inline text={item.term} />:
+                      </strong>{' '}
+                    </>
+                  )}
+                  <Inline text={item.text} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        ),
+      )}
+    </div>
   );
 }
