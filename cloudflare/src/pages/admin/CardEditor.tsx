@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ChevronLeft, Eye, ImagePlus, Plus, Trash2, X } from 'lucide-react';
 import type { AdminCard, CardInput, PublicCard } from '../../../shared/types';
-import { SOCIAL_TYPES } from '../../../shared/social';
+import { MAX_SOCIAL_LABEL, SOCIAL_TYPES, socialLabel } from '../../../shared/social';
 import { slugify } from '../../../shared/util';
 import CardView from '../../components/CardView';
 import { Alert, Avatar, Button, Field, Modal, Spinner, TextArea, TextInput, cx, inputClass } from '../../components/ui';
@@ -219,6 +219,9 @@ export default function CardEditor() {
           </Section>
 
           <Section title="Social links">
+            {form.socials.length > 0 && (
+              <p className="-mt-2 text-sm text-slate-500">Leave “Button text” empty to use the network’s name, or the website’s address for “Link”.</p>
+            )}
             {form.socials.map((s, i) => (
               <div key={i} className="grid grid-cols-[7.5rem_minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-[9rem_minmax(0,1fr)_auto]">
                 <select
@@ -243,6 +246,16 @@ export default function CardEditor() {
                 <Button type="button" variant="ghost" className="px-2" onClick={() => set('socials', form.socials.filter((_, j) => j !== i))} aria-label="Remove link">
                   <Trash2 className="size-4" />
                 </Button>
+                <span className="text-right text-xs text-slate-500">Button text</span>
+                <input
+                  className={inputClass}
+                  maxLength={MAX_SOCIAL_LABEL}
+                  placeholder={socialLabel({ ...s, url: s.url.includes('://') ? s.url : `https://${s.url}`, label: '' })}
+                  value={s.label ?? ''}
+                  onChange={(e) => set('socials', form.socials.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))}
+                  aria-label="Button text"
+                />
+                <span />
               </div>
             ))}
             <Button type="button" variant="secondary" onClick={() => set('socials', [...form.socials, { type: 'linkedin', url: '' }])}>

@@ -1,5 +1,5 @@
 import type { CardInput, ContactInfo, SocialLink, ThemeMode } from '../shared/types';
-import { SOCIAL_TYPES, normalizeSocialUrl, normalizeUrl } from '../shared/social';
+import { MAX_SOCIAL_LABEL, SOCIAL_TYPES, normalizeSocialUrl, normalizeUrl } from '../shared/social';
 import { SLUG_RE } from '../shared/util';
 import { HttpError } from './http';
 
@@ -89,7 +89,8 @@ function socials(value: unknown): SocialLink[] {
     const type = str(rec.type, 20);
     if (!(type in SOCIAL_TYPES)) continue;
     const u = normalizeSocialUrl(type, str(rec.url, 500));
-    if (u) out.push({ type, url: u });
+    const label = str(rec.label, MAX_SOCIAL_LABEL);
+    if (u) out.push(label ? { type, url: u, label } : { type, url: u });
   }
   return out;
 }

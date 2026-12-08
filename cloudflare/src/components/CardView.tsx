@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { CalendarDays, Globe, Link as LinkIcon, Mail, MapPin, MessageCircle, Phone, QrCode, Send, UserPlus } from 'lucide-react';
 import type { PublicCard } from '../../shared/types';
-import { SOCIAL_TYPES } from '../../shared/social';
+import { socialLabel } from '../../shared/social';
 import { displayUrl, readableTextColor, telHref } from '../../shared/util';
 import { Avatar, cx } from './ui';
 
@@ -126,7 +126,7 @@ export default function CardView({ card, preview, onShareInfo, onShowQr }: Props
                 ) : (
                   <LinkIcon className="size-4 text-[var(--brand)]" />
                 )}
-                {SOCIAL_TYPES[s.type]?.label ?? 'Link'}
+                {socialLabel(s)}
               </a>
             ))}
           </div>

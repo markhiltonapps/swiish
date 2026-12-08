@@ -1,5 +1,5 @@
 // vCard 3.0 builder (RFC 2426). Used by the server (/api/vcard/:slug) and the scanner.
-import { SOCIAL_TYPES } from './social';
+import { socialLabel } from './social';
 import { splitName } from './util';
 
 export interface VCardData {
@@ -13,7 +13,7 @@ export interface VCardData {
   cardUrl?: string;
   address?: string;
   notes?: string;
-  socials?: { type: string; url: string }[];
+  socials?: { type: string; url: string; label?: string }[];
   /** Raw base64 image data (no data: prefix) and its type. */
   photo?: { base64: string; type: 'JPEG' | 'PNG' | 'GIF' };
 }
@@ -71,7 +71,7 @@ export function buildVCard(d: VCardData): string {
   if (d.bookingUrl) labeledUrl(d.bookingUrl, 'Book a meeting');
   if (d.cardUrl) labeledUrl(d.cardUrl, 'Digital card');
   for (const s of d.socials ?? []) {
-    const label = SOCIAL_TYPES[s.type]?.label ?? 'Link';
+    const label = socialLabel(s);
     // X-SOCIALPROFILE is understood by iOS/macOS Contacts; the labeled URL works everywhere.
     if (s.type !== 'link') lines.push(`X-SOCIALPROFILE;TYPE=${s.type}:${s.url}`);
     labeledUrl(s.url, label);

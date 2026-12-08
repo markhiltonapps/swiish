@@ -8,6 +8,8 @@ export type LeadSource = 'exchange' | 'scan';
 export interface SocialLink {
   type: string; // one of SOCIAL_TYPES keys
   url: string;
+  /** Button text; '' or missing uses the network's name (or the site's address for "Link"). */
+  label?: string;
 }
 
 /** What visitors of /c/:slug receive. Never contains webhook URLs or analytics. */

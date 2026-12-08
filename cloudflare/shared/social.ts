@@ -21,6 +21,22 @@ export const SOCIAL_TYPES: Record<string, SocialType> = {
   link: { label: 'Link' },
 };
 
+export const MAX_SOCIAL_LABEL = 40;
+
+/** The text shown on a link button and in saved contacts. */
+export function socialLabel(s: { type: string; url: string; label?: string }): string {
+  const custom = s.label?.trim();
+  if (custom) return custom;
+  if (s.type === 'link' || !SOCIAL_TYPES[s.type]) {
+    try {
+      return new URL(s.url).hostname.replace(/^www\./, '');
+    } catch {
+      return 'Link';
+    }
+  }
+  return SOCIAL_TYPES[s.type].label;
+}
+
 /** Accepts "https://…", "example.com/x" or "@handle" and returns an absolute URL ('' if invalid). */
 export function normalizeSocialUrl(type: string, value: string): string {
   const v = value.trim();
