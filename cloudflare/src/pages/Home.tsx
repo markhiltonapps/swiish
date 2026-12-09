@@ -10,6 +10,8 @@ import {
   Link2,
   Nfc,
   Palette,
+  Pause,
+  Play,
   PlugZap,
   QrCode,
   ScanLine,
@@ -434,6 +436,109 @@ function Crm() {
   );
 }
 
+const BADGE_SLIDES = [
+  {
+    key: 'look',
+    label: 'The look',
+    src: '/brand/badge.webp',
+    width: 1053,
+    height: 897,
+    alt: 'Two e-paper badges, each showing a company logo, a QR code, the wearer’s name and “Scan to save my contact”.',
+    caption: 'Sample badges · your logo, QR code and name',
+  },
+  {
+    key: 'size',
+    label: 'The size',
+    src: '/brand/badge-size.webp',
+    width: 1200,
+    height: 1022,
+    alt: 'Badge dimensions: 39 mm wide, 46.5 mm tall and 4.5 mm thin, with a 27 mm square screen.',
+    caption: '39 × 46.5 × 4.5 mm · smaller than a credit card',
+  },
+] as const;
+
+/** Two badge pictures in one spot. Switches every few seconds unless paused or reduced motion is on. */
+function BadgeGallery() {
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false); // chosen with the pause button
+  const [hold, setHold] = useState(false); // pointer over it, or keyboard focus inside it
+  const [reduced, setReduced] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => setReduced(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
+
+  const running = !paused && !hold && !reduced;
+  useEffect(() => {
+    if (!running) return;
+    const t = window.setInterval(() => setIndex((i) => (i + 1) % BADGE_SLIDES.length), 5000);
+    return () => window.clearInterval(t);
+  }, [running]);
+
+  return (
+    <figure
+      className="nv-card overflow-hidden bg-[var(--nv-plate)] p-0 lg:order-2"
+      onMouseEnter={() => setHold(true)}
+      onMouseLeave={() => setHold(false)}
+      onFocus={() => setHold(true)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setHold(false);
+      }}
+    >
+      <div className="relative aspect-[1053/897]">
+        {BADGE_SLIDES.map((s, i) => (
+          <img
+            key={s.key}
+            src={s.src}
+            alt={s.alt}
+            width={s.width}
+            height={s.height}
+            loading="lazy"
+            aria-hidden={i !== index}
+            className={`absolute inset-0 size-full object-contain transition-opacity duration-700 motion-reduce:transition-none ${
+              i === index ? 'opacity-100' : 'opacity-0'
+            }`}
+          />
+        ))}
+      </div>
+      <figcaption className="flex flex-wrap items-center gap-x-4 gap-y-3 border-t-2 border-[var(--nv-border)] px-4 py-3 sm:px-5">
+        <span className="font-display min-w-0 flex-1 basis-56 text-xs font-bold tracking-[0.1em] text-[var(--nv-retro)] uppercase sm:tracking-[0.14em]">
+          {BADGE_SLIDES[index].caption}
+        </span>
+        <span className="flex items-center gap-2" role="group" aria-label="Badge pictures">
+          {BADGE_SLIDES.map((s, i) => (
+            <button
+              key={s.key}
+              type="button"
+              aria-pressed={i === index}
+              onClick={() => setIndex(i)}
+              className={`font-display min-h-9 rounded-full border-2 px-3 text-xs font-bold tracking-[0.1em] uppercase ${
+                i === index ? 'border-[var(--nv-brown)] bg-[var(--nv-brown)] text-[var(--nv-cream)]' : 'border-[var(--nv-border)] text-[var(--nv-brown)]'
+              }`}
+            >
+              {s.label}
+            </button>
+          ))}
+          {!reduced && (
+            <button
+              type="button"
+              onClick={() => setPaused((p) => !p)}
+              aria-label={paused ? 'Play slideshow' : 'Pause slideshow'}
+              className="flex size-9 items-center justify-center rounded-full border-2 border-[var(--nv-border)] text-[var(--nv-brown)]"
+            >
+              {paused ? <Play className="size-3.5" aria-hidden="true" /> : <Pause className="size-3.5" aria-hidden="true" />}
+            </button>
+          )}
+        </span>
+      </figcaption>
+    </figure>
+  );
+}
+
 function Wearables() {
   const points = [
     { icon: Unplug, title: 'No batteries. Ever.', text: 'The e-paper screen holds its picture with no power, so there is nothing to charge or replace.' },
@@ -443,19 +548,7 @@ function Wearables() {
   return (
     <section id="wearables" className="nv-plate py-20">
       <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-[1fr_1.05fr]">
-        <figure className="nv-card overflow-hidden bg-[var(--nv-plate)] p-0 lg:order-2">
-          <img
-            src="/brand/badge.webp"
-            alt="Two e-paper badges, each showing a company logo, a QR code, the wearer’s name and “Scan to save my contact”."
-            width={1053}
-            height={897}
-            loading="lazy"
-            className="w-full"
-          />
-          <figcaption className="font-display border-t-2 border-[var(--nv-border)] px-5 py-3 text-xs font-bold tracking-[0.1em] whitespace-nowrap text-[var(--nv-retro)] uppercase sm:tracking-[0.18em]">
-            Sample badges · 39 × 46.5 × 4.5 mm
-          </figcaption>
-        </figure>
+        <BadgeGallery />
         <div>
           <SectionHead
             eyebrow="Wearables"
