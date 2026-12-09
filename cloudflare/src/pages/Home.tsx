@@ -2,11 +2,13 @@ import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } fr
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
+  Unplug,
   BarChart3,
   Check,
   Contact,
   KeyRound,
   Link2,
+  Nfc,
   Palette,
   PlugZap,
   QrCode,
@@ -79,6 +81,7 @@ export default function Home() {
         <Sharing />
         <Leads />
         <Crm />
+        <Wearables />
         <Teams />
         <Faq />
         <GetStarted />
@@ -148,6 +151,7 @@ function Nav() {
     ['#how', 'How it works'],
     ['#sharing', 'Sharing'],
     ['#crm', 'CRM'],
+    ['#wearables', 'Wearables'],
     ['#teams', 'Teams'],
     ['#faq', 'FAQ'],
   ];
@@ -430,6 +434,63 @@ function Crm() {
   );
 }
 
+function Wearables() {
+  const points = [
+    { icon: Unplug, title: 'No batteries. Ever.', text: 'The e-paper screen holds its picture with no power, so there is nothing to charge or replace.' },
+    { icon: Nfc, title: 'Update with a tap', text: 'Hold your phone to the badge to load a new design. Change it for each event if you like.' },
+    { icon: QrCode, title: 'Scan it off your lanyard', text: 'Your QR code, name, title and logo on a 27 mm screen, in black, white, red and yellow.' },
+  ];
+  return (
+    <section id="wearables" className="nv-plate py-20">
+      <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-[1fr_1.05fr]">
+        <figure className="nv-card overflow-hidden bg-[var(--nv-plate)] p-0 lg:order-2">
+          <img
+            src="/brand/badge.webp"
+            alt="Two e-paper badges, each showing a company logo, a QR code, the wearer’s name and “Scan to save my contact”."
+            width={1053}
+            height={897}
+            loading="lazy"
+            className="w-full"
+          />
+          <figcaption className="font-display border-t-2 border-[var(--nv-border)] px-5 py-3 text-xs font-bold tracking-[0.1em] whitespace-nowrap text-[var(--nv-retro)] uppercase sm:tracking-[0.18em]">
+            Sample badges · 39 × 46.5 × 4.5 mm
+          </figcaption>
+        </figure>
+        <div>
+          <SectionHead
+            eyebrow="Wearables"
+            title="Wear your card."
+            lede="An e-paper badge that shows your QR code all day. People scan it right off your lanyard and land on your card."
+          />
+          <ul className="mt-8 space-y-5">
+            {points.map((p) => (
+              <li key={p.title} className="flex gap-4">
+                <IconChip>
+                  <p.icon className="size-5" aria-hidden="true" />
+                </IconChip>
+                <div>
+                  <h3 className="font-display font-bold tracking-[0.04em] uppercase">{p.title}</h3>
+                  <p className="mt-1 leading-relaxed text-[var(--nv-retro)]">{p.text}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
+            <p className="flex items-baseline gap-2">
+              <span className="font-display text-4xl font-bold">$19.99</span>
+              <span className="font-display text-xs font-bold tracking-[0.2em] text-[var(--nv-retro)] uppercase">One-time · per badge</span>
+            </p>
+            <a href="#get-started" className="nv-btn nv-btn-primary inline-flex items-center gap-2 px-6 py-4 text-sm">
+              Order badges <ArrowRight className="size-4" aria-hidden="true" />
+            </a>
+          </div>
+          <p className="mt-4 text-sm text-[var(--nv-retro)]">Tell us how many in the form below and we’ll set them up with your cards.</p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function Terminal() {
   return (
     <figure className="overflow-hidden rounded-[12px] border-2 border-[var(--nv-border)] shadow-[5px_5px_0_rgba(128,76,55,0.18)]">
@@ -465,7 +526,7 @@ function Teams() {
     { icon: BarChart3, title: 'Numbers for every card', text: 'See views, scans, saves and leads for the whole team, or one card at a time.' },
   ];
   return (
-    <section id="teams" className="nv-plate relative overflow-hidden py-20">
+    <section id="teams" className="nv-paper relative overflow-hidden py-20">
       <div aria-hidden="true" className="nv-starburst absolute -top-40 -left-40 size-[34rem]" />
       <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
         <SectionHead
@@ -501,6 +562,10 @@ const FAQ = [
     q: 'Which CRMs does it work with?',
     a: 'Any CRM that accepts an inbound webhook, like GoHighLevel. HubSpot, Salesforce, Pipedrive and many others connect through Zapier or Make. Use one webhook for the whole company, or a different one for each card.',
   },
+  {
+    q: 'Does the badge need charging?',
+    a: 'No. It has no battery at all. The e-paper screen keeps its picture with no power, and your phone powers it for a moment when you tap to update it.',
+  },
   { q: 'Are my leads private?', a: 'Yes. Each company’s cards and leads are kept separate, and people only see what their role allows.' },
 ];
 
@@ -508,7 +573,7 @@ function Faq() {
   const [open, setOpen] = useState<number | null>(0);
   const base = useId();
   return (
-    <section id="faq" className="nv-paper py-20">
+    <section id="faq" className="nv-plate py-20">
       <div className="mx-auto max-w-3xl px-4 sm:px-6">
         <SectionHead eyebrow="FAQ" title="Straight answers." center />
         <div className="nv-card mt-10 divide-y-2 divide-[var(--nv-border)]">
@@ -586,7 +651,7 @@ function GetStarted() {
   };
 
   return (
-    <section id="get-started" className="nv-plate relative overflow-hidden py-20">
+    <section id="get-started" className="nv-paper relative overflow-hidden py-20">
       <div aria-hidden="true" className="nv-starburst absolute -right-40 -bottom-40 size-[36rem]" />
       <div className="relative mx-auto grid max-w-6xl gap-12 px-4 sm:px-6 lg:grid-cols-2">
         <div>
