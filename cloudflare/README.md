@@ -212,3 +212,7 @@ In the Cloudflare dashboard open **Workers & Pages → digital-cards → Custom 
 for example, `bizcard.example.com`. If the domain's DNS is on Cloudflare, the record is added for you; otherwise add the
 CNAME it shows (`bizcard` → `digital-cards-xxx.pages.dev`) at your DNS provider. Card links and QR codes use whichever
 address the page was opened from, so open the dashboard on the new domain before printing QR codes.
+
+Pages also keeps serving the site at `<project>.pages.dev`. A small script at the top of every page sends visitors from
+there to the address in `url` in `shared/brand.ts` (same path, so older links and QR codes keep working); set that to
+your custom domain. Preview addresses (`<id>.<project>.pages.dev`) and localhost are not redirected.
