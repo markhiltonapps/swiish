@@ -468,8 +468,13 @@ function BadgeGallery() {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     const update = () => setReduced(mq.matches);
     update();
-    mq.addEventListener('change', update);
-    return () => mq.removeEventListener('change', update);
+    // Safari before iOS 14 only has the older addListener API; calling addEventListener there crashes the page.
+    if (mq.addEventListener) {
+      mq.addEventListener('change', update);
+      return () => mq.removeEventListener('change', update);
+    }
+    mq.addListener(update);
+    return () => mq.removeListener(update);
   }, []);
 
   const running = !paused && !hold && !reduced;
