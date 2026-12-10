@@ -106,6 +106,10 @@ export interface Settings {
   account_name: string;
   webhook_url: string;
   can_edit: boolean;
+  /** Everyone, owners and admins included, sees only their own leads. */
+  private_leads: boolean;
+  /** Only the account's owner may change private_leads. */
+  can_edit_privacy: boolean;
   ocr_provider: 'gemini' | 'openai' | null;
   app_name: string;
 }
@@ -123,6 +127,8 @@ export interface SessionUser {
 export interface SessionAccount {
   id: number;
   name: string;
+  /** Everyone, owners and admins included, sees only their own leads. */
+  private_leads: boolean;
 }
 
 export interface TeamMember {

@@ -217,6 +217,26 @@ await step('admins manage members but not the owner', async () => {
   assert.equal((await mia.put(`/api/admin/team/${miaId}`, { role: 'member' })).status, 400);
   assert.equal((await owner.put('/api/admin/team/1', { is_active: false })).status, 400);
 });
+await step('the owner can keep leads private, even from admins', async () => {
+  const settings = (await owner.get('/api/admin/settings')).data;
+  const base = { account_name: settings.account_name, webhook_url: settings.webhook_url };
+  const miaOwn = (await owner.get(`/api/admin/leads?user_id=${miaId}`)).data.total;
+  assert.ok(miaOwn > 0 && miaOwn < 3);
+  assert.equal((await mia.put('/api/admin/settings', { ...base, private_leads: true })).status, 403, 'admins cannot change it');
+  assert.equal((await owner.put('/api/admin/settings', { ...base, private_leads: 'yes' })).status, 400);
+  const on = await owner.put('/api/admin/settings', { ...base, private_leads: true });
+  assert.equal(on.status, 200);
+  assert.equal(on.data.private_leads, true);
+  assert.equal((await mia.get('/api/auth/me')).data.account.private_leads, true);
+  assert.equal((await mia.get('/api/admin/leads')).data.total, miaOwn);
+  assert.equal((await mia.get('/api/admin/leads?user_id=1')).data.total, miaOwn, 'the person filter is ignored');
+  assert.equal((await mia.get('/api/admin/leads/1/vcard')).status, 404);
+  assert.ok(!(await mia.get('/api/admin/export-leads')).data.includes('Old Lead'), "the CSV leaves out other people's leads");
+  assert.equal((await owner.get('/api/admin/leads')).data.total, 3 - miaOwn);
+  assert.equal((await owner.get(`/api/admin/leads?user_id=${miaId}`)).data.total, 3 - miaOwn);
+  assert.equal((await owner.put('/api/admin/settings', { ...base, private_leads: false })).status, 200);
+  assert.equal((await mia.get('/api/admin/leads')).data.total, 3);
+});
 await step('deactivating someone signs them out', async () => {
   assert.equal((await owner.put(`/api/admin/team/${miaId}`, { is_active: false })).status, 200);
   assert.equal((await mia.get('/api/admin/cards')).status, 401);

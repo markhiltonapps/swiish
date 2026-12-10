@@ -10,7 +10,9 @@ import { useTeam } from '../../lib/team';
 const PAGE = 50;
 
 export default function LeadsPage() {
-  const { manager } = useSession();
+  const { manager: isManager, account, user } = useSession();
+  // With private leads on, owners and admins see only their own leads, like everyone else.
+  const manager = isManager && !account?.private_leads;
   const team = useTeam(manager);
   const [cards, setCards] = useState<AdminCard[]>([]);
   const [cardId, setCardId] = useState('');
@@ -24,9 +26,10 @@ export default function LeadsPage() {
 
   useEffect(() => {
     api<{ cards: AdminCard[] }>('/api/admin/cards')
-      .then((d) => setCards(d.cards))
+      // Only offer cards whose leads this person can see.
+      .then((d) => setCards(isManager && !manager ? d.cards.filter((c) => c.owner_user_id === user?.id) : d.cards))
       .catch(() => undefined);
-  }, []);
+  }, [isManager, manager, user?.id]);
 
   // Debounce the search box.
   useEffect(() => {
@@ -70,7 +73,7 @@ export default function LeadsPage() {
         <div>
           <h1 className="text-2xl font-bold">Leads</h1>
           <p className="text-sm text-slate-500">
-            {manager ? 'Everyone’s leads in your company' : 'Your leads'}, from “Share Your Info” forms and scanned paper cards.
+            {manager ? 'Everyone’s leads in your company' : isManager ? 'Your leads (your company keeps each person’s leads private)' : 'Your leads'}, from “Share Your Info” forms and scanned paper cards.
           </p>
         </div>
         <a

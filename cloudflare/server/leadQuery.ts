@@ -1,6 +1,5 @@
 import type { AuthUser } from './auth';
-import { isManager } from '../shared/types';
-import { leadScope } from './auth';
+import { leadScope, seesTeamLeads } from './auth';
 
 // Shared filtering for the leads list and CSV export, always limited to what the user may see.
 export function leadFilters(url: URL, user: AuthUser): { where: string; binds: (string | number)[] } {
@@ -8,7 +7,7 @@ export function leadFilters(url: URL, user: AuthUser): { where: string; binds: (
   const clauses: string[] = [scope.sql];
   const binds: (string | number)[] = [...scope.binds];
   const userId = url.searchParams.get('user_id');
-  if (isManager(user.role) && userId && /^\d+$/.test(userId)) {
+  if (seesTeamLeads(user) && userId && /^\d+$/.test(userId)) {
     clauses.push('l.user_id = ?');
     binds.push(Number(userId));
   }

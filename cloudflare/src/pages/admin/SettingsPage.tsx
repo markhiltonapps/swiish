@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import type { Settings } from '../../../shared/types';
 import { ChangePasswordForm } from '../../components/AuthGate';
-import { Alert, Button, Spinner, TextInput } from '../../components/ui';
+import { Alert, Button, Spinner, TextInput, cx } from '../../components/ui';
 import { api, errorMessage } from '../../lib/api';
 import { useSession } from '../../lib/session';
 
@@ -12,6 +12,7 @@ export default function SettingsPage() {
   const [webhook, setWebhook] = useState('');
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
+  const [savingPrivacy, setSavingPrivacy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
@@ -40,6 +41,27 @@ export default function SettingsPage() {
       setError(errorMessage(err));
     } finally {
       setSaving(false);
+    }
+  };
+
+  const setPrivacy = async (privateLeads: boolean) => {
+    if (!settings || privateLeads === settings.private_leads) return;
+    setSavingPrivacy(true);
+    setError('');
+    setNotice('');
+    try {
+      // Saves only the privacy choice: the company fields are sent back as they were last saved.
+      const next = await api<Settings>('/api/admin/settings', {
+        method: 'PUT',
+        body: { account_name: settings.account_name, webhook_url: settings.webhook_url, private_leads: privateLeads },
+      });
+      setSettings(next);
+      await refresh(); // the Leads page reads this from the session
+      setNotice(privateLeads ? 'Leads are now private: each person sees only their own.' : 'Owners and admins can now see everyone’s leads.');
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setSavingPrivacy(false);
     }
   };
 
@@ -90,6 +112,43 @@ export default function SettingsPage() {
           <p className="text-xs text-slate-500">Only your company’s owner or admins can change these.</p>
         )}
       </form>
+
+      <fieldset className="space-y-3 rounded-3xl bg-white p-5 ring-1 ring-slate-200" disabled={!settings.can_edit_privacy || savingPrivacy}>
+        <legend className="sr-only">Who can see leads</legend>
+        <div>
+          <h2 className="font-semibold">Who can see leads</h2>
+          <p className="text-sm text-slate-500">Members only ever see their own leads. This decides what owners and admins see.</p>
+        </div>
+        {[
+          { value: false, title: 'Owners and admins see everyone’s leads', body: 'Good when the company follows up on every contact together.' },
+          { value: true, title: 'Each person sees only their own leads', body: 'Owners and admins see just the leads from their own cards and scans.' },
+        ].map((o) => (
+          <label
+            key={String(o.value)}
+            className={cx(
+              'flex cursor-pointer gap-3 rounded-2xl p-3 ring-1',
+              settings.private_leads === o.value ? 'bg-slate-50 ring-slate-900' : 'ring-slate-200 hover:bg-slate-50',
+              !settings.can_edit_privacy && 'cursor-default',
+            )}
+          >
+            <input
+              type="radio"
+              name="private_leads"
+              className="mt-1 size-4 accent-slate-900"
+              checked={settings.private_leads === o.value}
+              onChange={() => setPrivacy(o.value)}
+            />
+            <span>
+              <span className="block text-sm font-semibold">{o.title}</span>
+              <span className="block text-sm text-slate-500">{o.body}</span>
+            </span>
+          </label>
+        ))}
+        <p className="text-xs text-slate-500">
+          {settings.can_edit_privacy ? 'Changes save straight away. ' : 'Only your company’s owner can change this. '}
+          Either way, every lead is still sent to the CRM webhook above, and lead totals still show on cards and in Analytics.
+        </p>
+      </fieldset>
 
       <div className="space-y-4 rounded-3xl bg-white p-5 ring-1 ring-slate-200">
         <div>

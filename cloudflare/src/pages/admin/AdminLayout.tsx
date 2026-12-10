@@ -1,5 +1,5 @@
 import { NavLink, Outlet, Link } from 'react-router-dom';
-import { Building2, ChartColumn, House, IdCard, LogOut, ScanLine, Settings, UserCog, Users } from 'lucide-react';
+import { Building2, ChartColumn, ChevronLeft, House, IdCard, LogOut, ScanLine, Settings, UserCog, Users } from 'lucide-react';
 import AuthGate from '../../components/AuthGate';
 import { cx } from '../../components/ui';
 import { useSession } from '../../lib/session';
@@ -27,8 +27,12 @@ function Dashboard() {
     <div className="min-h-screen pb-20 md:pb-0">
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3">
-          <Link to="/app" className="-ml-1 rounded-lg p-1.5 text-slate-600 hover:bg-slate-100" aria-label="App home">
-            <House className="size-5" />
+          <Link
+            to="/app"
+            className="-ml-1 flex shrink-0 items-center gap-0.5 rounded-xl py-1.5 pr-3 pl-1.5 text-sm font-semibold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100"
+          >
+            <ChevronLeft className="size-4" /> <House className="size-4" />
+            <span className="ml-1">Home</span>
           </Link>
           <Link to="/admin" className="min-w-0 leading-tight">
             <span className="block truncate font-bold">{account?.name || appName}</span>

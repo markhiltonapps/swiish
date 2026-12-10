@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
+import { ChevronLeft } from 'lucide-react';
 import type { PublicCard } from '../../shared/types';
 import { readableTextColor } from '../../shared/util';
 import CardView from '../components/CardView';
@@ -22,6 +23,8 @@ export default function PublicCardPage() {
   const [card, setCard] = useState<PublicCard | null | undefined>(inlined);
   const [qrOpen, setQrOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  // "View card" in the app adds ?from=app: show a way back, and don't count the owner's own look as a view.
+  const [fromApp] = useState(() => new URLSearchParams(window.location.search).get('from') === 'app');
 
   useEffect(() => {
     if (inlined) return;
@@ -36,27 +39,37 @@ export default function PublicCardPage() {
     document.title = card.name;
     const params = new URLSearchParams(window.location.search);
     const src = params.get('src');
-    if (src) {
+    if (src || params.has('from')) {
       params.delete('src');
+      params.delete('from');
       const qs = params.toString();
       window.history.replaceState(null, '', window.location.pathname + (qs ? `?${qs}` : ''));
     }
     const key = `viewed:${card.slug}`;
     if (sessionStorage.getItem(key)) return;
     sessionStorage.setItem(key, '1');
+    if (fromApp) return;
     fetch('/api/track', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ slug: card.slug, src }),
       keepalive: true,
     }).catch(() => undefined);
-  }, [card]);
+  }, [card, fromApp]);
 
   if (card === undefined) return <FullPageSpinner />;
   if (card === null) return <NotFound message="This card doesn't exist or has been turned off." />;
 
   return (
     <>
+      {fromApp && (
+        <Link
+          to="/app"
+          className="fixed top-[max(0.75rem,env(safe-area-inset-top))] left-3 z-30 flex items-center gap-1 rounded-full bg-white/95 py-2 pr-4 pl-2.5 text-sm font-semibold text-slate-900 shadow-lg ring-1 ring-black/10 backdrop-blur"
+        >
+          <ChevronLeft className="size-4" /> Back to app
+        </Link>
+      )}
       <CardView card={card} onShareInfo={() => setShareOpen(true)} onShowQr={() => setQrOpen(true)} />
       <ExchangeModal
         open={shareOpen}

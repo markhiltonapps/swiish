@@ -13,6 +13,8 @@ export interface AuthUser extends SessionUser {
   account_id: number;
   account_name: string;
   session_version: number;
+  /** Account setting: managers see only their own leads too. */
+  private_leads: boolean;
 }
 
 interface SessionPayload {
@@ -72,10 +74,11 @@ interface UserRow {
   session_version: number;
   must_change_password: number;
   is_platform_admin: number;
+  private_leads: number;
 }
 
 export const USER_SELECT = `SELECT u.id, u.account_id, a.name AS account_name, u.name, u.email, u.role, u.session_version,
-  u.must_change_password, u.is_platform_admin
+  u.must_change_password, u.is_platform_admin, a.private_leads
   FROM users u JOIN accounts a ON a.id = u.account_id`;
 
 export function toAuthUser(r: UserRow): AuthUser {
@@ -89,6 +92,7 @@ export function toAuthUser(r: UserRow): AuthUser {
     session_version: r.session_version,
     must_change_password: r.must_change_password === 1,
     is_platform_admin: r.is_platform_admin === 1,
+    private_leads: r.private_leads === 1,
   };
 }
 
@@ -102,7 +106,7 @@ export function publicUser(u: AuthUser): { user: SessionUser; account: SessionAc
       is_platform_admin: u.is_platform_admin,
       must_change_password: u.must_change_password,
     },
-    account: { id: u.account_id, name: u.account_name },
+    account: { id: u.account_id, name: u.account_name, private_leads: u.private_leads },
   };
 }
 
@@ -151,11 +155,21 @@ export function cardScope(user: AuthUser, alias = 'c'): { sql: string; binds: nu
     : { sql: `${alias}.account_id = ? AND ${alias}.owner_user_id = ?`, binds: [user.account_id, user.id] };
 }
 
-/** Same rule for leads: members only see contacts that belong to them. */
+/** Whether this person sees everyone's leads: owners and admins, unless the account keeps leads private. */
+export function seesTeamLeads(user: AuthUser): boolean {
+  return isManager(user.role) && !user.private_leads;
+}
+
+/**
+ * Leads this person may see. Members only see contacts that belong to them; so does everyone
+ * when the account keeps leads private. Owners and admins still see leads nobody owns.
+ */
 export function leadScope(user: AuthUser, alias = 'l'): { sql: string; binds: number[] } {
-  return isManager(user.role)
-    ? { sql: `${alias}.account_id = ?`, binds: [user.account_id] }
-    : { sql: `${alias}.account_id = ? AND ${alias}.user_id = ?`, binds: [user.account_id, user.id] };
+  if (seesTeamLeads(user)) return { sql: `${alias}.account_id = ?`, binds: [user.account_id] };
+  if (isManager(user.role)) {
+    return { sql: `${alias}.account_id = ? AND (${alias}.user_id = ? OR ${alias}.user_id IS NULL)`, binds: [user.account_id, user.id] };
+  }
+  return { sql: `${alias}.account_id = ? AND ${alias}.user_id = ?`, binds: [user.account_id, user.id] };
 }
 
 export async function hashIp(env: Env, request: Request): Promise<string> {

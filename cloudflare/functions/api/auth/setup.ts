@@ -46,6 +46,7 @@ export const onRequestPost = handle(async (ctx) => {
     session_version: user.session_version,
     must_change_password: false,
     is_platform_admin: true,
+    private_leads: false,
   };
   const token = await createSessionToken(env, auth);
   return json(publicUser(auth), { status: 201, headers: { 'Set-Cookie': sessionCookie(request, token) } });

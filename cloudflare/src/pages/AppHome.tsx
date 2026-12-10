@@ -95,7 +95,7 @@ function Hub() {
                 </Link>
                 <div className="mt-2 grid grid-cols-2 gap-2">
                   <a
-                    href={`/c/${card.slug}`}
+                    href={`/c/${card.slug}?from=app`}
                     className="flex items-center justify-center gap-2 rounded-2xl bg-white/10 px-3 py-3 text-sm font-semibold"
                   >
                     <ExternalLink className="size-4" /> View card
