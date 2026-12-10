@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Download, Mail, Phone, Trash2, UserPlus } from 'lucide-react';
 import type { AdminCard, Lead } from '../../../shared/types';
 import { telHref } from '../../../shared/util';
@@ -16,7 +17,16 @@ export default function LeadsPage() {
   const team = useTeam(manager);
   const [cards, setCards] = useState<AdminCard[]>([]);
   const [cardId, setCardId] = useState('');
-  const [userId, setUserId] = useState('');
+  // ?user=<id> opens the page filtered to one person (the lead count on the Cards page links here).
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [userId, setUserIdState] = useState(() => (/^\d+$/.test(searchParams.get('user') ?? '') ? searchParams.get('user')! : ''));
+  const setUserId = (id: string) => {
+    setUserIdState(id);
+    setOffset(0);
+    // Picking a person narrows the card list to their cards, so drop a card that isn't theirs.
+    if (id && cardId && cardId !== 'none' && cards.find((c) => String(c.id) === cardId)?.owner_user_id !== Number(id)) setCardId('');
+    setSearchParams(id ? { user: id } : {}, { replace: true });
+  };
   const [source, setSource] = useState('');
   const [q, setQ] = useState('');
   const [query, setQuery] = useState('');
@@ -40,14 +50,17 @@ export default function LeadsPage() {
     return () => clearTimeout(t);
   }, [q]);
 
+  const cardChoices = userId ? cards.filter((c) => c.owner_user_id === Number(userId)) : cards;
+  const people = team.filter((m) => m.is_active || m.lead_count > 0);
+
   const params = useMemo(() => {
     const p = new URLSearchParams();
     if (cardId) p.set('card_id', cardId);
-    if (userId) p.set('user_id', userId);
+    if (userId && manager) p.set('user_id', userId);
     if (source) p.set('source', source);
     if (query) p.set('q', query);
     return p;
-  }, [cardId, userId, source, query]);
+  }, [cardId, userId, manager, source, query]);
 
   const load = useCallback(() => {
     setData(null);
@@ -84,56 +97,68 @@ export default function LeadsPage() {
         </a>
       </div>
 
-      <div className={cx('grid gap-2', manager ? 'sm:grid-cols-2 lg:grid-cols-[1fr_180px_180px_160px]' : 'sm:grid-cols-[1fr_200px_180px]')}>
-        <input className={inputClass} placeholder="Search name, email, company, phone…" value={q} onChange={(e) => setQ(e.target.value)} />
+      <div className={cx('grid gap-2', manager ? 'sm:grid-cols-2 lg:grid-cols-[1fr_200px_180px_160px]' : 'sm:grid-cols-[1fr_200px_180px]')}>
+        <Filter label="Search">
+          {(id) => <input id={id} className={inputClass} placeholder="Name, email, company, phone…" value={q} onChange={(e) => setQ(e.target.value)} />}
+        </Filter>
         {manager && (
-          <select
-            className={inputClass}
-            value={userId}
-            onChange={(e) => {
-              setUserId(e.target.value);
-              setOffset(0);
-            }}
-            aria-label="Person"
-          >
-            <option value="">Everyone</option>
-            {team.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.name}
-              </option>
-            ))}
-          </select>
+          <Filter label="Person">
+            {(id) => (
+              <select
+                // Redraw once the names arrive, so a person picked by the link shows as selected.
+                key={people.length}
+                id={id}
+                className={cx(inputClass, userId && 'ring-2 ring-slate-900')}
+                value={userId} onChange={(e) => setUserId(e.target.value)}>
+                <option value="">All people</option>
+                {people.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name}
+                    {m.id === user?.id ? ' (me)' : ''} · {m.lead_count}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Filter>
         )}
-        <select
-          className={inputClass}
-          value={cardId}
-          onChange={(e) => {
-            setCardId(e.target.value);
-            setOffset(0);
-          }}
-          aria-label="Card"
-        >
-          <option value="">All cards</option>
-          {cards.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-          <option value="none">No card</option>
-        </select>
-        <select
-          className={inputClass}
-          value={source}
-          onChange={(e) => {
-            setSource(e.target.value);
-            setOffset(0);
-          }}
-          aria-label="Source"
-        >
-          <option value="">All sources</option>
-          <option value="exchange">Info exchange</option>
-          <option value="scan">Card scans</option>
-        </select>
+        <Filter label="Card">
+          {(id) => (
+            <select
+              id={id}
+              className={inputClass}
+              value={cardId}
+              onChange={(e) => {
+                setCardId(e.target.value);
+                setOffset(0);
+              }}
+            >
+              <option value="">{userId ? 'All their cards' : 'All cards'}</option>
+              {cardChoices.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+              <option value="none">No card</option>
+            </select>
+          )}
+        </Filter>
+        <Filter label="Source">
+          {(id) => (
+            <select
+              id={id}
+              className={inputClass}
+              value={source}
+              onChange={(e) => {
+                setSource(e.target.value);
+                setOffset(0);
+              }}
+            >
+              <option value="">All sources</option>
+              <option value="exchange">Info exchange</option>
+              <option value="scan">Card scans</option>
+            </select>
+          )}
+        </Filter>
       </div>
 
       {error && <Alert>{error}</Alert>}
@@ -214,6 +239,19 @@ export default function LeadsPage() {
           </div>
         </>
       )}
+    </div>
+  );
+}
+
+/** A filter with a visible label above it. */
+function Filter({ label, children }: { label: string; children: (id: string) => ReactNode }) {
+  const id = `filter-${label.toLowerCase()}`;
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1 block text-xs font-medium text-slate-500">
+        {label}
+      </label>
+      {children(id)}
     </div>
   );
 }

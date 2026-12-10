@@ -127,6 +127,9 @@ function PersonTile({
   onDelete: (c: AdminCard) => void;
 }) {
   const { person, cards } = group;
+  const { account } = useSession();
+  // Links to this person's leads, when you can see them (owners and admins, unless leads are private).
+  const leadsLink = Boolean(person && manager && !account?.private_leads && (person.lead_count ?? 0) > 0);
   const createHref = person && manager ? `/admin/cards/new?owner=${person.id}` : '/admin/cards/new';
   const canCreate = !person || person.is_active;
 
@@ -154,7 +157,18 @@ function PersonTile({
               {!person.is_active && <span className="rounded-md bg-slate-200 px-2 py-0.5 font-semibold text-slate-600">Deactivated</span>}
               <span className="text-slate-500">
                 {cards.length} card{cards.length === 1 ? '' : 's'}
-                {person.lead_count !== undefined && ` · ${person.lead_count} lead${person.lead_count === 1 ? '' : 's'}`}
+                {person.lead_count !== undefined && (
+                  <>
+                    {' · '}
+                    {leadsLink ? (
+                      <Link to={`/admin/leads?user=${person.id}`} className="font-medium text-slate-700 underline decoration-slate-300 underline-offset-2 hover:decoration-slate-700">
+                        {person.lead_count} lead{person.lead_count === 1 ? '' : 's'}
+                      </Link>
+                    ) : (
+                      `${person.lead_count} lead${person.lead_count === 1 ? '' : 's'}`
+                    )}
+                  </>
+                )}
               </span>
               {manager && !me && (
                 <Link to="/admin/team" className="ml-auto inline-flex items-center gap-1 rounded-lg px-2 py-1 font-medium text-slate-600 hover:bg-slate-100">
