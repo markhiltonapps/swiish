@@ -1,6 +1,6 @@
 import { BANNER_PRESETS, bannerPath, isBannerPreset } from '../../../shared/banners';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Check, ChevronLeft, Eye, ImagePlus, Plus, Trash2, X } from 'lucide-react';
 import type { AdminCard, CardInput, PublicCard } from '../../../shared/types';
 import { MAX_SOCIAL_LABEL, SOCIAL_TYPES, socialLabel } from '../../../shared/social';
@@ -51,7 +51,12 @@ export default function CardEditor() {
   const coverInput = useRef<HTMLInputElement>(null);
   const { user, manager } = useSession();
   const team = useTeam(manager);
-  const [ownerId, setOwnerId] = useState<number | null>(null);
+  const [searchParams] = useSearchParams();
+  // "Create card" on a person's tile links here with ?owner=<their id>.
+  const [ownerId, setOwnerId] = useState<number | null>(() => {
+    const o = Number(searchParams.get('owner'));
+    return isNew && Number.isInteger(o) && o > 0 ? o : null;
+  });
 
   useEffect(() => {
     if (isNew) return;
