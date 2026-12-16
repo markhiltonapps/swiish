@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Download, Mail, Phone, Trash2, UserPlus } from 'lucide-react';
+import { Download, Mail, Pencil, Phone, Trash2, UserPlus } from 'lucide-react';
 import type { AdminCard, Lead } from '../../../shared/types';
 import { telHref } from '../../../shared/util';
 import { Alert, Button, Spinner, cx, inputClass } from '../../components/ui';
 import { api, errorMessage } from '../../lib/api';
 import { useSession } from '../../lib/session';
 import { useTeam } from '../../lib/team';
+import EditLeadModal from '../../components/EditLeadModal';
 
 const PAGE = 50;
 
@@ -33,6 +34,21 @@ export default function LeadsPage() {
   const [offset, setOffset] = useState(0);
   const [data, setData] = useState<{ leads: Lead[]; total: number } | null>(null);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [editing, setEditing] = useState<Lead | null>(null);
+
+  // ?edit=<id> opens that lead for editing (the scanner's "Edit this lead" link).
+  const editParam = searchParams.get('edit');
+  useEffect(() => {
+    if (!editParam || !/^\d+$/.test(editParam)) return;
+    api<{ lead: Lead }>(`/api/admin/leads/${editParam}`)
+      .then((d) => setEditing(d.lead))
+      .catch((err) => setError(errorMessage(err)));
+  }, [editParam]);
+  const closeEditor = () => {
+    setEditing(null);
+    if (editParam) setSearchParams(userId ? { user: userId } : {}, { replace: true });
+  };
 
   useEffect(() => {
     api<{ cards: AdminCard[] }>('/api/admin/cards')
@@ -162,6 +178,7 @@ export default function LeadsPage() {
       </div>
 
       {error && <Alert>{error}</Alert>}
+      {notice && <Alert kind="success">{notice}</Alert>}
       {!data ? (
         <Spinner />
       ) : data.leads.length === 0 ? (
@@ -211,6 +228,16 @@ export default function LeadsPage() {
                   </div>
                 </div>
                 <div className="mt-3 flex justify-end gap-2">
+                  <button
+                    onClick={() => {
+                      setNotice('');
+                      setEditing(l);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50"
+                    aria-label={`Edit ${l.name || l.company || l.email || 'lead'}`}
+                  >
+                    <Pencil className="size-4" /> Edit
+                  </button>
                   <a
                     href={`/api/admin/leads/${l.id}/vcard`}
                     className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50"
@@ -239,6 +266,16 @@ export default function LeadsPage() {
           </div>
         </>
       )}
+      <EditLeadModal
+        lead={editing}
+        onClose={closeEditor}
+        onSaved={(lead, message) => {
+          closeEditor();
+          setNotice(message);
+          setError('');
+          setData((d) => (d ? { ...d, leads: d.leads.map((x) => (x.id === lead.id ? lead : x)) } : d));
+        }}
+      />
     </div>
   );
 }

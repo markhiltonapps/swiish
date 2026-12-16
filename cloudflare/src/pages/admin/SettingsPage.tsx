@@ -182,9 +182,9 @@ export default function SettingsPage() {
 
       <div className="space-y-2 rounded-3xl bg-white p-5 text-sm ring-1 ring-slate-200">
         <h2 className="text-base font-semibold">Webhook payload</h2>
-        <p className="text-slate-500">Each new lead is POSTed as JSON with these fields, ready to map in GoHighLevel, Zapier or Make:</p>
+        <p className="text-slate-500">Each new lead is POSTed as JSON with these fields, ready to map in GoHighLevel, Zapier or Make. When someone edits a lead and chooses to resend it, the same fields arrive with <code>lead.updated</code>:</p>
         <pre className="overflow-x-auto rounded-xl bg-slate-900 p-4 text-xs text-slate-100">{`{
-  "event": "lead.created",
+  "event": "lead.created" | "lead.updated",
   "source": "exchange" | "scan",
   "lead_id": 42,
   "full_name": "Ada Lovelace",

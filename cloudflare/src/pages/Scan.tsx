@@ -4,22 +4,13 @@ import { Camera, CheckCircle2, ChevronLeft, ImagePlus, LogOut, RefreshCw, Send, 
 import { EMPTY_CONTACT, type ContactInfo } from '../../shared/types';
 import AuthGate from '../components/AuthGate';
 import { Alert, Button, TextArea, TextInput } from '../components/ui';
+import { CONTACT_FIELDS } from '../lib/contactFields';
 import { api, errorMessage } from '../lib/api';
 import { prepareScanImage } from '../lib/image';
 import { isAuthError, useSession } from '../lib/session';
 
 type Stage = 'capture' | 'reading' | 'review' | 'saved';
 
-const FIELDS: { key: keyof ContactInfo; label: string; type?: string; multiline?: boolean }[] = [
-  { key: 'name', label: 'Name' },
-  { key: 'title', label: 'Job title' },
-  { key: 'company', label: 'Company' },
-  { key: 'phone', label: 'Phone', type: 'tel' },
-  { key: 'email', label: 'Email', type: 'email' },
-  { key: 'website', label: 'Website', type: 'url' },
-  { key: 'address', label: 'Address', multiline: true },
-  { key: 'notes', label: 'Notes', multiline: true },
-];
 
 export default function Scan() {
   return (
@@ -38,7 +29,7 @@ function Scanner() {
   const [contact, setContact] = useState<ContactInfo>(EMPTY_CONTACT);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
-  const [savedInfo, setSavedInfo] = useState<{ webhook: boolean } | null>(null);
+  const [savedInfo, setSavedInfo] = useState<{ id: number; webhook: boolean } | null>(null);
 
   const onFile = async (file: File | undefined) => {
     if (!file) return;
@@ -162,7 +153,7 @@ function Scanner() {
             {image && <img src={image} alt="Business card" className="max-h-56 w-full rounded-2xl object-contain shadow" />}
             {error && <Alert kind="info">{error}</Alert>}
             <div className="space-y-3.5 rounded-3xl bg-white p-5 ring-1 ring-slate-200">
-              {FIELDS.map((f) =>
+              {CONTACT_FIELDS.map((f) =>
                 f.multiline ? (
                   <TextArea
                     key={f.key}
@@ -211,6 +202,11 @@ function Scanner() {
             <Button className="w-full py-3" onClick={reset}>
               <Camera className="size-5" /> Scan another card
             </Button>
+            {savedInfo && (
+              <Link to={`/admin/leads?edit=${savedInfo.id}`} className="block text-sm font-medium text-slate-500 underline">
+                Spotted a mistake? Edit this lead
+              </Link>
+            )}
           </div>
         )}
       </div>

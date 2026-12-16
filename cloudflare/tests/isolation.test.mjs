@@ -152,6 +152,23 @@ await step('scanned leads go to the scanner and their card', async () => {
   assert.equal(leads.length, 1);
   assert.equal(leads[0].card_slug, 'mia');
 });
+await step('people can edit their own leads, and only those', async () => {
+  const lead = (await mia.get('/api/admin/leads?source=scan')).data.leads[0];
+  const fixed = { ...lead, name: 'Scanned Smith', email: 'S.Smith@Paper.co', notes: 'Met at the expo' };
+  const r = await mia.put(`/api/admin/leads/${lead.id}`, { contact: fixed });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  assert.equal(r.data.lead.name, 'Scanned Smith');
+  assert.equal(r.data.lead.email, 'S.Smith@Paper.co');
+  assert.equal(r.data.webhook, null, 'nothing is sent unless asked');
+  assert.equal((await mia.get(`/api/admin/leads/${lead.id}`)).data.lead.notes, 'Met at the expo');
+  assert.equal((await mia.put(`/api/admin/leads/${lead.id}`, { contact: { ...fixed, email: 'not-an-email' } })).status, 400);
+  assert.equal((await mia.put(`/api/admin/leads/${lead.id}`, { contact: { notes: 'only notes' } })).status, 400);
+  assert.equal((await mia.put('/api/admin/leads/1', { contact: { name: 'Hijack' } })).status, 404, "a member can't edit the owner's lead");
+  assert.equal((await mia.get('/api/admin/leads/1')).status, 404);
+  assert.equal((await oscar.put(`/api/admin/leads/${lead.id}`, { contact: { name: 'Hijack' } })).status, 401, 'signed out');
+  // The owner can edit anyone's lead in their company.
+  assert.equal((await owner.put(`/api/admin/leads/${lead.id}`, { contact: { ...fixed, title: 'Buyer' } })).data.lead.title, 'Buyer');
+});
 await step('the owner sees everyone and can filter by person', async () => {
   assert.equal((await owner.get('/api/admin/leads')).data.total, 3);
   assert.equal((await owner.get(`/api/admin/leads?user_id=${miaId}`)).data.total, 2);
@@ -200,6 +217,7 @@ await step('a second company is fully separate', async () => {
   assert.equal((await oscar.get('/api/admin/cards')).data.cards.length, 0);
   assert.equal((await oscar.get('/api/admin/leads')).data.total, 0);
   assert.equal((await oscar.get('/api/admin/cards/1')).status, 404);
+  assert.equal((await oscar.put('/api/admin/leads/1', { contact: { name: 'Hijack' } })).status, 404, "can't edit another company's lead");
   assert.deepEqual((await oscar.get('/api/admin/team')).data.members.map((m) => m.name), ['Oscar']);
   assert.equal((await oscar.put(`/api/admin/team/${miaId}`, { is_active: false })).status, 404);
   assert.equal((await oscar.get('/api/platform/accounts')).status, 403);
