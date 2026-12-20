@@ -220,17 +220,36 @@ everything back. A failed payment keeps Pro while Stripe retries the card; once 
 the company is back on Free.
 
 Every company that existed before billing was added keeps Pro free ("comped"), and the app owner's own company always
-has it. On the **Accounts** page the app owner sees monthly revenue, paying companies, trials, payments that need
-attention and sign-ups, every company's plan, seats and renewal date with a link to it in Stripe, and a **Free Pro**
-tick box to give any company Pro at no charge. **New account** has the same option.
+has it.
+
+### Customers page (app owner)
+
+Sign in, then tap **Customers & billing** on the home screen, or open **Dashboard → Customers**
+(`/admin/accounts`). It shows monthly revenue, paying companies, trials and sign-ups, and lists every company with
+badges for **New** (signed up in the last two weeks), **Payment failed**, **Card expired / expires soon** and
+**Blocked**. The filters pick out new sign-ups, payment problems, trials and so on.
+
+Click a company to support it:
+
+- **Payment problem**: what failed, how much, when Stripe retries, and a **Copy payment link** button for the unpaid
+  invoice. **Refresh from Stripe** re-reads its subscription and card.
+- **Monthly price**: give the company its own price per person. The app makes a matching Stripe price on the Pro
+  product; a running subscription switches to it from the next bill, with no proration. **Back to standard** undoes it.
+- **Free Pro**: every Pro feature at no charge (doesn't cancel a Stripe subscription).
+- **Block this company**: everyone is signed out, nobody can sign in ("This account is paused") and its cards stop
+  showing. Stripe billing carries on until you cancel it in Stripe.
+- **People**: **Reset password** sets a temporary password (they choose their own at next sign-in) and gives you a
+  message to send them; **Block** / **Unblock** one person.
+- **Support notes** that only you see.
 
 ### Setting up Stripe (once)
 
 1. In the Stripe dashboard, create a product **Pro** with a recurring price of **$4.99 per month**, charged per unit
    (people). Copy the price ID (`price_…`).
 2. **Developers → Webhooks → Add endpoint**: `https://bizcard.neatoventures.com/api/stripe/webhook`, with the events
-   `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated` and
-   `customer.subscription.deleted`. Copy its signing secret (`whsec_…`).
+   `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`,
+   `customer.subscription.deleted`, `invoice.payment_failed` and `invoice.paid` (the last two show failed payments
+   on the Customers page). Copy its signing secret (`whsec_…`).
 3. **Settings → Billing → Customer portal**: turn it on and allow customers to update payment methods, see invoices and
    cancel.
 4. Add the three secrets to the Pages project, one at a time (each asks for the value):
@@ -246,7 +265,8 @@ tick box to give any company Pro at no charge. **New account** has the same opti
 The Stripe account can be shared with other apps. Stripe sends every subscription event to every webhook, so this
 app only acts on subscriptions it made: ones tagged with `bizcard_account_id` in their metadata, or on the Pro price.
 A restricted key (`rk_live_…`) works in place of the secret key if it can write Customers, Checkout Sessions,
-Subscriptions and Customer portal, and read Prices and Products.
+Subscriptions, Customer portal and Prices (for custom prices), and read Products and Payment Methods (for the card on
+file).
 
 Until all three are set, the Billing page says online payments aren't switched on yet, and everything else works.
 Try it end to end with test-mode keys (`sk_test_…`, card `4242 4242 4242 4242`) before switching to live keys; the live

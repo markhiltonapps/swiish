@@ -1,7 +1,8 @@
 // POST /api/stripe/webhook — Stripe tells us when a subscription starts, renews, fails or ends.
 // Set this URL as a webhook endpoint in Stripe with these events: checkout.session.completed,
-// customer.subscription.created, customer.subscription.updated, customer.subscription.deleted.
-import { META_KEY, applySubscription, type StripeSubscription } from '../../../server/billing';
+// customer.subscription.created, customer.subscription.updated, customer.subscription.deleted,
+// invoice.payment_failed and invoice.paid (the last two show failed payments on the Customers page).
+import { META_KEY, applyInvoice, applySubscription, type StripeInvoice, type StripeSubscription } from '../../../server/billing';
 import { handle, json } from '../../../server/http';
 import { stripe, verifyStripeSignature } from '../../../server/stripe';
 
@@ -32,6 +33,9 @@ export const onRequestPost = handle(async (ctx) => {
       await applySubscription(env, await stripe<StripeSubscription>(env, 'GET', `subscriptions/${obj.subscription}`));
     } else if (event.type.startsWith('customer.subscription.')) {
       await applySubscription(env, obj as unknown as StripeSubscription);
+    } else if (event.type === 'invoice.payment_failed' || event.type === 'invoice.paid') {
+      // Matched by customer: only this app's customers are in our accounts table.
+      await applyInvoice(env, event.type === 'invoice.paid' ? 'paid' : 'failed', obj as unknown as StripeInvoice);
     }
   } catch (err) {
     // Let Stripe retry later.

@@ -40,4 +40,13 @@ export interface AccountPlan {
   has_billing: boolean;
   /** STRIPE_* secrets are set on the server. */
   billing_enabled: boolean;
+  /** This company's price per person per month in cents (PRO_PRICE_CENTS unless the app owner set another). */
+  price_cents: number;
 }
+
+export const formatUsd = (cents: number): string =>
+  `$${(cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+/** Lowest and highest custom price the app owner can set (Stripe's minimum charge is $0.50). */
+export const MIN_PRICE_CENTS = 50;
+export const MAX_PRICE_CENTS = 99_900;

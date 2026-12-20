@@ -120,12 +120,14 @@ export function Modal({
   title,
   children,
   dark,
+  wide,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   children: ReactNode;
   dark?: boolean;
+  wide?: boolean;
 }) {
   useEffect(() => {
     if (!open) return;
@@ -145,7 +147,8 @@ export function Modal({
       <div className="absolute inset-0 bg-slate-950/60 backdrop-blur-sm" onClick={onClose} />
       <div
         className={cx(
-          'animate-sheet relative max-h-[92vh] w-full overflow-y-auto rounded-t-3xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:max-w-md sm:rounded-3xl',
+          'animate-sheet relative max-h-[92vh] w-full overflow-y-auto rounded-t-3xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl',
+          wide ? 'sm:max-w-2xl' : 'sm:max-w-md',
           dark ? 'bg-slate-900 text-white' : 'bg-white text-slate-900',
         )}
       >

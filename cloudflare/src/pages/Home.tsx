@@ -180,9 +180,9 @@ function Nav() {
     ['#how', 'How it works'],
     ['#hologram', 'Hologram'],
     ['#booking', 'Booking'],
-    ['#crm', 'CRM'],
-    ['#wearables', 'Wearables'],
-    ['#teams', 'Teams'],
+    ['#crm', 'CRM', 'wide'],
+    ['#wearables', 'Wearables', 'wide'],
+    ['#teams', 'Teams', 'wide'],
     ['#pricing', 'Pricing'],
     ['#faq', 'FAQ'],
   ];
@@ -193,9 +193,13 @@ function Nav() {
           <AtomMark className="size-8 transition-transform duration-500 group-hover:rotate-180 motion-reduce:transition-none" />
           <Wordmark className="hidden text-sm min-[360px]:inline sm:text-base" />
         </a>
-        <nav aria-label="Main" className="font-display ml-4 hidden gap-6 text-xs font-bold tracking-[0.15em] uppercase lg:flex">
-          {links.map(([href, label]) => (
-            <a key={href} href={href} className="text-[var(--nv-retro)] hover:text-[var(--nv-brown)]">
+        <nav
+          aria-label="Main"
+          className="font-display ml-2 hidden items-center gap-5 text-xs leading-none font-bold tracking-[0.12em] whitespace-nowrap uppercase lg:flex"
+        >
+          {/* On narrower laptops the three "wide" links drop out so nothing wraps. */}
+          {links.map(([href, label, wide]) => (
+            <a key={href} href={href} className={`${wide ? 'hidden xl:inline' : ''} py-2 text-[var(--nv-retro)] hover:text-[var(--nv-brown)]`}>
               {label}
             </a>
           ))}

@@ -188,6 +188,32 @@ export interface AccountSummary {
   current_period_end: string | null;
   stripe_customer_id: string | null;
   signup_source: 'self' | 'admin';
+  /** Most recent sign-in by anyone in the company. */
+  last_login_at: string | null;
+  /** Blocked by the app owner: nobody can sign in and its cards are hidden. */
+  suspended: boolean;
+  /** The app owner's private notes. */
+  support_note: string;
+  /** Its own price per person per month in cents; null = the standard price. */
+  price_cents: number | null;
+  has_subscription: boolean;
+  /** The card Stripe charges, once Stripe has told us. */
+  card_brand: string | null;
+  card_last4: string | null;
+  card_exp_month: number | null;
+  card_exp_year: number | null;
+  /** The latest unpaid invoice; cleared when an invoice is paid. */
+  payment_failed_at: string | null;
+  payment_attempts: number;
+  next_payment_attempt: string | null;
+  amount_due_cents: number | null;
+  invoice_url: string | null;
+}
+
+/** One company in full, for the app owner's support view. */
+export interface AccountDetail {
+  account: AccountSummary;
+  members: TeamMember[];
 }
 
 export const isManager = (role: Role | null | undefined): boolean => role === 'owner' || role === 'admin';

@@ -1,6 +1,6 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarDays, ExternalLink, LayoutDashboard, LogOut, QrCode, ScanLine, Share2, Smartphone, X } from 'lucide-react';
+import { Building2, CalendarDays, ExternalLink, LayoutDashboard, LogOut, QrCode, ScanLine, Share2, Smartphone, X } from 'lucide-react';
 import { TRIAL_DAYS } from '../../shared/plans';
 import AuthGate from '../components/AuthGate';
 import { ProBadge } from '../components/Pro';
@@ -8,6 +8,8 @@ import { Avatar, Button, Spinner, inputClass } from '../components/ui';
 import { isIos, isStandalone, useInstallPrompt } from '../lib/install';
 import { useMyCard } from '../lib/myCard';
 import { isAuthError, useSession } from '../lib/session';
+import { api } from '../lib/api';
+import type { AccountSummary } from '../../shared/types';
 
 /** The installed app's home screen: My QR, Scan a card, Admin. */
 export default function AppHome() {
@@ -118,6 +120,7 @@ function Hub() {
       </section>
 
       <div className="mt-4 space-y-3">
+        {user?.is_platform_admin && <CustomersTile tile={tile} />}
         {card && card.has_booking === false && <BookingNudge cardId={card.id} slug={card.slug} tile={tile} pro={pro} />}
         <Link to="/scan" className={tile}>
           <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-violet-100 text-violet-700">
@@ -143,6 +146,43 @@ function Hub() {
         </Link>
       </div>
     </div>
+  );
+}
+
+/** The app owner's way in to every customer: sign-ups, payments and support tools. */
+function CustomersTile({ tile }: { tile: string }) {
+  const [counts, setCounts] = useState<{ fresh: number; problems: number } | null>(null);
+  useEffect(() => {
+    api<{ accounts: AccountSummary[] }>('/api/platform/accounts')
+      .then(({ accounts }) => {
+        const weekAgo = Date.now() - 7 * 86_400_000;
+        const at = (s: string) => new Date(s.includes('T') ? s : s.replace(' ', 'T') + 'Z').getTime();
+        setCounts({
+          fresh: accounts.filter((a) => a.signup_source === 'self' && at(a.created_at) >= weekAgo).length,
+          problems: accounts.filter(
+            (a) => !a.comped && (a.payment_failed_at || a.plan_status === 'past_due' || a.plan_status === 'unpaid'),
+          ).length,
+        });
+      })
+      .catch(() => setCounts(null));
+  }, []);
+  return (
+    <Link to="/admin/accounts" className={tile + ' ring-2 ring-amber-300'}>
+      <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-amber-100 text-amber-700">
+        <Building2 className="size-6" />
+      </span>
+      <span className="min-w-0">
+        <span className="block font-semibold">Customers &amp; billing</span>
+        <span className="block text-sm text-slate-500">
+          {counts
+            ? [`${counts.fresh} new sign-up${counts.fresh === 1 ? '' : 's'} this week`, counts.problems ? `${counts.problems} payment problem${counts.problems === 1 ? '' : 's'}` : '']
+                .filter(Boolean)
+                .join(' · ')
+            : 'Sign-ups, payments and support'}
+        </span>
+        {counts && counts.problems > 0 && <span className="mt-1 block text-xs font-semibold text-red-600">Needs your attention</span>}
+      </span>
+    </Link>
   );
 }
 

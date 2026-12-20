@@ -78,11 +78,12 @@ interface UserRow {
   must_change_password: number;
   is_platform_admin: number;
   private_leads: number;
+  suspended: number;
   pro: number;
 }
 
 export const USER_SELECT = `SELECT u.id, u.account_id, a.name AS account_name, u.name, u.email, u.role, u.session_version,
-  u.must_change_password, u.is_platform_admin, a.private_leads, ${proSql('a')} AS pro
+  u.must_change_password, u.is_platform_admin, a.private_leads, a.suspended, ${proSql('a')} AS pro
   FROM users u JOIN accounts a ON a.id = u.account_id`;
 
 export function toAuthUser(r: UserRow): AuthUser {
@@ -123,8 +124,8 @@ export async function getUser(ctx: Ctx): Promise<AuthUser | null> {
   const token = readCookie(ctx.request, SESSION_COOKIE);
   const payload = token ? await verifySessionToken(ctx.env, token) : null;
   if (payload) {
-    const row = await ctx.env.DB.prepare(`${USER_SELECT} WHERE u.id = ? AND u.is_active = 1`).bind(payload.u).first<UserRow>();
-    // A password change or deactivation bumps session_version, signing out every old session.
+    const row = await ctx.env.DB.prepare(`${USER_SELECT} WHERE u.id = ? AND u.is_active = 1 AND a.suspended = 0`).bind(payload.u).first<UserRow>();
+    // A blocked company signs everyone out. A password change or deactivation bumps session_version, signing out every old session.
     if (row && row.session_version === payload.v) user = toAuthUser(row);
   }
   data.authUser = user;

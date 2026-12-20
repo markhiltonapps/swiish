@@ -8,7 +8,7 @@ import { handle, param } from '../../../server/http';
 export const onRequestGet = handle(async (ctx) => {
   const row = await ctx.env.DB.prepare(
     `SELECT m.mime, m.data FROM card_media m JOIN cards c ON c.id = m.card_id LEFT JOIN accounts a ON a.id = c.account_id
-     WHERE c.slug = ? AND c.is_active = 1 AND m.kind = 'pitch' AND (a.id IS NULL OR ${proSql('a')})`,
+     WHERE c.slug = ? AND c.is_active = 1 AND m.kind = 'pitch' AND (a.id IS NULL OR (${proSql('a')} AND a.suspended = 0))`,
   )
     .bind(param(ctx, 'slug').toLowerCase())
     .first<{ mime: string; data: ArrayBuffer | number[] }>();

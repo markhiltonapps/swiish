@@ -19,7 +19,7 @@ function Dashboard() {
     { to: '/admin/leads', label: 'Leads', icon: Users },
     { to: '/admin/analytics', label: 'Analytics', icon: ChartColumn },
     ...(manager ? [{ to: '/admin/team', label: 'Team', icon: UserCog }] : []),
-    ...(user?.is_platform_admin ? [{ to: '/admin/accounts', label: 'Accounts', icon: Building2 }] : []),
+    ...(user?.is_platform_admin ? [{ to: '/admin/accounts', label: 'Customers', icon: Building2 }] : []),
     { to: '/admin/settings', label: 'Settings', icon: Settings },
   ];
 

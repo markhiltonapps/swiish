@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Check, CreditCard, Gift, Sparkles } from 'lucide-react';
-import { FREE_FEATURES, PRO_FEATURES, PRO_PRICE, PRO_PRICE_CENTS, TRIAL_DAYS, type AccountPlan } from '../../../shared/plans';
+import { FREE_FEATURES, PRO_FEATURES, PRO_PRICE_CENTS, TRIAL_DAYS, type AccountPlan } from '../../../shared/plans';
 import { Alert, Button, Spinner, cx } from '../../components/ui';
 import { api, errorMessage } from '../../lib/api';
 import { useSession } from '../../lib/session';
@@ -72,14 +72,16 @@ export default function BillingPage() {
   if (!plan) return error ? <Alert>{error}</Alert> : <Spinner />;
 
   const pro = plan.pro;
-  const total = money(PRO_PRICE_CENTS * plan.seats);
+  // Their own price if the app owner set one.
+  const each = money(plan.price_cents ?? PRO_PRICE_CENTS);
+  const total = money((plan.price_cents ?? PRO_PRICE_CENTS) * plan.seats);
 
   return (
     <div className="mx-auto max-w-3xl space-y-5">
       <div>
         <h1 className="text-2xl font-bold">Plan & billing</h1>
         <p className="text-sm text-slate-500">
-          Pro is {PRO_PRICE} per person per month, billed for each active person on your team.
+          Pro is {each} per person per month, billed for each active person on your team.
         </p>
       </div>
       {error && <Alert>{error}</Alert>}
@@ -106,7 +108,7 @@ export default function BillingPage() {
               )}
               {!plan.comped && plan.status === 'active' && (
                 <p>
-                  {plan.seats} {plan.seats === 1 ? 'person' : 'people'} × {PRO_PRICE} = <b>{total} a month</b>
+                  {plan.seats} {plan.seats === 1 ? 'person' : 'people'} × {each} = <b>{total} a month</b>
                   {plan.renews_at && <> · renews {day(plan.renews_at)}</>}
                 </p>
               )}
@@ -165,7 +167,7 @@ export default function BillingPage() {
           <p className="flex items-center gap-1.5 text-sm font-bold">
             <Sparkles className="size-4 text-amber-600" /> Pro
           </p>
-          <p className="text-xs text-slate-600">{PRO_PRICE} per person / month · {TRIAL_DAYS}-day free trial</p>
+          <p className="text-xs text-slate-600">{each} per person / month · {TRIAL_DAYS}-day free trial</p>
           <ul className="mt-3 space-y-2 text-sm text-slate-800">
             <li className="flex gap-2 text-slate-500">
               <Check className="mt-0.5 size-4 shrink-0" /> Everything in Free

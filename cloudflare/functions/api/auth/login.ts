@@ -10,6 +10,7 @@ import {
   sessionCookie,
   toAuthUser,
 } from '../../../server/auth';
+import { ACCOUNT_BLOCKED } from '../../../server/accounts';
 import { HttpError, handle, json, readJson } from '../../../server/http';
 import { verifyPassword } from '../../../server/password';
 import { str } from '../../../server/validate';
@@ -34,6 +35,7 @@ export const onRequestPost = handle(async (ctx) => {
     throw new HttpError(401, 'Incorrect email or password');
   }
   await clearFailedLogins(env, ipHash);
+  if (row.suspended) throw new HttpError(403, ACCOUNT_BLOCKED);
   await env.DB.prepare("UPDATE users SET last_login_at = datetime('now') WHERE id = ?").bind(row.id).run();
   const user = toAuthUser(row);
   const token = await createSessionToken(env, user);

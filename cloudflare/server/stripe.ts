@@ -3,6 +3,16 @@ import type { Env } from './env';
 import { hmac, safeEqual } from './crypto';
 import { HttpError } from './http';
 
+/** A refusal from Stripe. The customer sees a general message; the app owner's tools show Stripe's own words. */
+export class StripeError extends HttpError {
+  constructor(
+    public stripeStatus: number,
+    public stripeMessage: string,
+  ) {
+    super(502, 'The payment service didn’t respond as expected. Please try again.');
+  }
+}
+
 type Param = string | number | boolean | null | undefined | Param[] | { [k: string]: Param };
 
 /** Stripe's form encoding: nested objects and arrays become a[b][0][c]=… */
@@ -45,7 +55,7 @@ export async function stripe<T = Record<string, unknown>>(
   const data = (await res.json().catch(() => ({}))) as T & { error?: { message?: string } };
   if (!res.ok) {
     console.error('Stripe error', method, path, res.status, data.error?.message);
-    throw new HttpError(502, 'The payment service didn’t respond as expected. Please try again.');
+    throw new StripeError(res.status, data.error?.message || `HTTP ${res.status}`);
   }
   return data;
 }

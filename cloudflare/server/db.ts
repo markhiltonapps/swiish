@@ -1,3 +1,4 @@
+import { notBlocked } from './accounts';
 import { proSql } from './billing';
 import type { AdminCard, CardStyle, Lead, PublicCard, SocialLink, ThemeMode } from '../shared/types';
 
@@ -144,7 +145,7 @@ export async function getActiveCardBySlug(db: D1Database, slug: string): Promise
   return db
     .prepare(
       `SELECT c.*, CASE WHEN a.id IS NULL THEN 1 WHEN ${proSql('a')} THEN 1 ELSE 0 END AS account_pro
-       FROM cards c LEFT JOIN accounts a ON a.id = c.account_id WHERE c.slug = ? AND c.is_active = 1`,
+       FROM cards c LEFT JOIN accounts a ON a.id = c.account_id WHERE c.slug = ? AND c.is_active = 1 AND ${notBlocked('c')}`,
     )
     .bind(slug.toLowerCase())
     .first<CardRow>();
