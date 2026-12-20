@@ -54,6 +54,24 @@ export function bookingTarget(raw: string): BookingTarget {
   return { provider: '', embedUrl: null };
 }
 
+/**
+ * Finds the web address in what someone pasted ("Book a time with me: https://cal.com/x/30min.")
+ * and returns it with https:// in front, or null when there isn't one.
+ */
+export function extractUrl(text: string): string | null {
+  const m =
+    text.match(/https?:\/\/[^\s<>"']+/i) ??
+    text.trim().match(/^(?:[a-z0-9-]+\.)+[a-z]{2,}(?:[/?#][^\s<>"']*)?$/i);
+  if (!m) return null;
+  const found = m[0].replace(/[.,;:!?)\]]+$/, '');
+  const full = /^https?:\/\//i.test(found) ? found : `https://${found}`;
+  try {
+    return new URL(full).hostname.includes('.') ? full : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Records that someone opened the booking page (not for the owner's own looks or the editor). */
 export function trackBooking(slug: string) {
   fetch('/api/track', {

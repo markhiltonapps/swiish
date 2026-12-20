@@ -230,7 +230,7 @@ a still image.
 
 ## Booking meetings
 
-**Edit card → Contact details → Booking link** adds a **Book a meeting** button. The app has no calendar of its
+**Edit card → Meetings** adds a **Book a meeting** button. The app has no calendar of its
 own: it shows the owner's existing booking page, which already connects to their Gmail or Outlook calendar and
 sends the invites and reminders. There is nothing to connect per user and no extra service to pay for.
 
@@ -238,7 +238,13 @@ sends the invites and reminders. There is nothing to connect per user and no ext
   bookables, Cal.com, Calendly, Google Calendar appointment schedules, TidyCal, SavvyCal, Zcal and HubSpot.
   The sheet always has a **New tab** link in case a page refuses to load inside it.
 - Anything else, including Microsoft Bookings (which refuses to be embedded), opens in a new tab.
-- The editor shows which of the two will happen as you type, and a **No booking link yet?** guide.
+- **Edit card → Meetings** has a **Paste** button (it pulls the link out of whatever was copied, such as
+  "Book with me: https://cal.com/you/30min."), says which of the two will happen, and has **See what visitors see**
+  and an inline **Save card**.
+- People without a booking page get a 4-step guide and a **Get my free booking link** button that opens Cal.com's
+  sign-up in a new tab. When they come back to the editor tab, it points them at **Paste**.
+- Until a card has a booking link, the phone app's home screen shows **Let people book a meeting**, which jumps
+  straight to that section (it can be dismissed).
 - Each open counts as a **Booking open** on the Analytics page and the card tile (`migrations/0006_booking.sql`).
   The owner's own look from the app isn't counted.
 

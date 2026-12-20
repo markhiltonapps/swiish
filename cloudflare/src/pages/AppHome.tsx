@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ExternalLink, LayoutDashboard, LogOut, QrCode, ScanLine, Share2, Smartphone, X } from 'lucide-react';
+import { CalendarDays, ExternalLink, LayoutDashboard, LogOut, QrCode, ScanLine, Share2, Smartphone, X } from 'lucide-react';
 import AuthGate from '../components/AuthGate';
 import { Avatar, Button, Spinner, inputClass } from '../components/ui';
 import { isIos, isStandalone, useInstallPrompt } from '../lib/install';
@@ -115,6 +115,7 @@ function Hub() {
       </section>
 
       <div className="mt-4 space-y-3">
+        {card && card.has_booking === false && <BookingNudge cardId={card.id} slug={card.slug} tile={tile} />}
         <Link to="/scan" className={tile}>
           <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-violet-100 text-violet-700">
             <ScanLine className="size-6" />
@@ -136,6 +137,36 @@ function Hub() {
           </span>
         </Link>
       </div>
+    </div>
+  );
+}
+
+/** Until the card has a booking link: a one-tap way into the 2-minute setup. */
+function BookingNudge({ cardId, slug, tile }: { cardId: number; slug: string; tile: string }) {
+  const key = `app:booking-nudge:${slug}`;
+  const [hidden, setHidden] = useState(() => localStorage.getItem(key) === 'hidden');
+  if (hidden) return null;
+  return (
+    <div className="relative">
+      <Link to={`/admin/cards/${cardId}#booking`} className={tile + ' pr-12'}>
+        <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
+          <CalendarDays className="size-6" />
+        </span>
+        <span>
+          <span className="block font-semibold">Let people book a meeting</span>
+          <span className="block text-sm text-slate-500">Free, about 2 minutes. Works with Gmail and Outlook.</span>
+        </span>
+      </Link>
+      <button
+        onClick={() => {
+          localStorage.setItem(key, 'hidden');
+          setHidden(true);
+        }}
+        className="absolute top-3 right-3 rounded p-1 text-slate-400 hover:bg-slate-100"
+        aria-label="Not now"
+      >
+        <X className="size-4" />
+      </button>
     </div>
   );
 }

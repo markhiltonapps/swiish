@@ -6,6 +6,8 @@ export interface CardRef {
   name: string;
   slug: string;
   photo_url?: string;
+  /** False until the card has a booking link: the home screen offers to set one up. */
+  has_booking?: boolean;
 }
 
 const KEY = 'app:my-card';

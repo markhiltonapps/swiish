@@ -12,11 +12,11 @@ import { api, errorMessage } from '../../lib/api';
 import { useSession } from '../../lib/session';
 import { useTeam } from '../../lib/team';
 import { fitBanner, resizeImage } from '../../lib/image';
-import { bookingTarget } from '../../lib/booking';
 
 // The hologram parts (renderer, background cutout, recorder) load only when someone uses them.
 const HologramEditor = lazy(() => import('../../components/HologramEditor'));
 const HologramCard = lazy(() => import('../../components/HologramCard'));
+const BookingSetup = lazy(() => import('../../components/BookingSetup'));
 
 type AudioChange = { kind: 'new'; audio: PitchAudio } | { kind: 'remove' } | null;
 interface SavedPitch {
@@ -68,6 +68,7 @@ export default function CardEditor() {
   const [testing, setTesting] = useState(false);
   const [savedPitch, setSavedPitch] = useState<SavedPitch>(NO_PITCH);
   const [audioChange, setAudioChange] = useState<AudioChange>(null);
+  const [savedBooking, setSavedBooking] = useState('');
   const fileInput = useRef<HTMLInputElement>(null);
   const coverInput = useRef<HTMLInputElement>(null);
   const { user, manager } = useSession();
@@ -104,12 +105,20 @@ export default function CardEditor() {
           ...input
         } = card;
         setForm(input);
+        setSavedBooking(input.booking_url);
         setSavedPitch({ url: pitch_audio_url, seconds: pitch_seconds, plays: pitch_plays, completes: pitch_completes });
         setOwnerId(owner_user_id);
         setLoaded(true);
       })
       .catch((err) => setError(errorMessage(err)));
   }, [id, isNew]);
+
+  // The app's "Let people book a meeting" prompt links to #booking.
+  useEffect(() => {
+    if (loaded && window.location.hash === '#booking') {
+      requestAnimationFrame(() => document.getElementById('booking')?.scrollIntoView({ behavior: 'smooth' }));
+    }
+  }, [loaded]);
 
   const set = <K extends keyof CardInput>(key: K, value: CardInput[K]) =>
     setForm((f) => {
@@ -161,6 +170,8 @@ export default function CardEditor() {
 
   const save = async (e: FormEvent) => {
     e.preventDefault();
+    // "Save card" inside the Meetings section saves without jumping to the top.
+    let keepScroll = (e.nativeEvent as SubmitEvent).submitter?.hasAttribute('data-keep-scroll');
     setSaving(true);
     setError('');
     setNotice('');
@@ -178,13 +189,15 @@ export default function CardEditor() {
       } else {
         await api(`/api/admin/cards/${id}`, { method: 'PUT', body });
         await saveAudio(Number(id));
+        setSavedBooking(form.booking_url);
         setNotice('Saved.');
       }
     } catch (err) {
       setError(errorMessage(err));
+      keepScroll = false; // show the error at the top
     } finally {
       setSaving(false);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (!keepScroll) window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
 
@@ -327,16 +340,20 @@ export default function CardEditor() {
               <TextInput label="Phone" type="tel" value={form.phone} onChange={(e) => set('phone', e.target.value)} placeholder="+1 555 0100" />
               <TextInput label="Email" type="email" value={form.email} onChange={(e) => set('email', e.target.value)} />
               <TextInput label="Website" value={form.website} onChange={(e) => set('website', e.target.value)} placeholder="example.com" />
-              <TextInput
-                label="Booking link"
-                value={form.booking_url}
-                onChange={(e) => set('booking_url', e.target.value)}
-                placeholder="cal.com/you"
-                hint={<BookingHint url={form.booking_url} />}
-              />
             </div>
-            <BookingHelp />
             <TextArea label="Address" rows={2} value={form.address} onChange={(e) => set('address', e.target.value)} />
+          </Section>
+
+          <Section title="Meetings" id="booking">
+            <Suspense fallback={<Spinner />}>
+              <BookingSetup
+                value={form.booking_url}
+                onChange={(v) => set('booking_url', v)}
+                saved={savedBooking}
+                saving={saving}
+                name={form.name}
+              />
+            </Suspense>
           </Section>
 
           <Section title="Social links">
@@ -613,62 +630,9 @@ export default function CardEditor() {
   );
 }
 
-/** Under the booking field: what visitors will get with the link as typed. */
-function BookingHint({ url }: { url: string }) {
-  if (!url.trim()) return <>Adds a “Book a meeting” button. Visitors pick a time from your own calendar.</>;
-  const { provider, embedUrl } = bookingTarget(url.trim());
-  if (embedUrl) {
-    return (
-      <span className="text-emerald-700">
-        <Check className="mr-1 inline size-3.5 align-[-2px]" />
-        {provider} · opens right on your card
-      </span>
-    );
-  }
-  return <>{provider ? `${provider} · ` : ''}opens in a new tab</>;
-}
-
-/** For people without a booking page: the two easiest ways to get one that syncs with Gmail or Outlook. */
-function BookingHelp() {
+function Section({ title, id, children }: { title: string; id?: string; children: React.ReactNode }) {
   return (
-    <details className="group rounded-2xl bg-slate-50 px-4 py-3 text-sm ring-1 ring-slate-200">
-      <summary className="cursor-pointer font-medium text-slate-700 marker:text-slate-400">No booking link yet?</summary>
-      <div className="mt-3 space-y-3 text-slate-600">
-        <p>
-          Paste the link to any booking page and visitors can pick a time without leaving your card. It works with Neato Ventures
-          calendars, Cal.com, Calendly, Google Calendar appointment schedules, TidyCal, SavvyCal, Zcal and HubSpot. Microsoft
-          Bookings links open in a new tab.
-        </p>
-        <div>
-          <p className="font-medium text-slate-700">Neato Ventures customers</p>
-          <ol className="mt-1 list-decimal space-y-0.5 pl-5">
-            <li>In your Neato Ventures account, create a booking calendar (a “bookable”).</li>
-            <li>Connect your Google or Microsoft 365 calendar so booked times are blocked out.</li>
-            <li>Copy its share link and paste it above.</li>
-          </ol>
-        </div>
-        <div>
-          <p className="font-medium text-slate-700">Everyone else: Cal.com (free)</p>
-          <ol className="mt-1 list-decimal space-y-0.5 pl-5">
-            <li>
-              Sign up at{' '}
-              <a href="https://cal.com/signup" target="_blank" rel="noopener noreferrer" className="font-medium text-slate-900 underline">
-                cal.com
-              </a>{' '}
-              and connect your Gmail or Outlook calendar when asked.
-            </li>
-            <li>Keep the 30-minute meeting it creates, or make your own.</li>
-            <li>Copy the meeting's link (like cal.com/yourname/30min) and paste it above.</li>
-          </ol>
-        </div>
-      </div>
-    </details>
-  );
-}
-
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className="space-y-4 rounded-3xl bg-white p-5 ring-1 ring-slate-200">
+    <section id={id} className="scroll-mt-24 space-y-4 rounded-3xl bg-white p-5 ring-1 ring-slate-200">
       <h2 className="font-semibold">{title}</h2>
       {children}
     </section>
