@@ -11,6 +11,12 @@ const PRO_LIST = PRO_STATUSES.map((s) => `'${s}'`).join(', ');
 /** SQL that is 1 when the account (alias `a`) has Pro. */
 export const proSql = (a = 'a') => `(${a}.comped = 1 OR ${a}.plan_status IN (${PRO_LIST}))`;
 
+/**
+ * Metadata key that marks a Stripe object as this app's. The Stripe account may be shared with other
+ * apps, whose webhooks and ours all receive every subscription event, so we only act on our own.
+ */
+export const META_KEY = 'bizcard_account_id';
+
 export const PRO_REQUIRED = 'That’s a Pro feature. Start your free trial on the Billing page.';
 
 interface AccountBillingRow {
@@ -81,9 +87,10 @@ export async function startCheckout(ctx: Ctx, user: AuthUser): Promise<string> {
     mode: 'subscription',
     customer,
     client_reference_id: String(user.account_id),
+    metadata: { [META_KEY]: String(user.account_id) },
     line_items: [{ price: env.STRIPE_PRICE_ID, quantity: seats }],
     subscription_data: {
-      metadata: { account_id: String(user.account_id) },
+      metadata: { [META_KEY]: String(user.account_id) },
       trial_period_days: acct.trial_used ? undefined : TRIAL_DAYS,
     },
     allow_promotion_codes: true,
@@ -97,7 +104,7 @@ async function createCustomer(env: Env, user: AuthUser, acct: AccountBillingRow)
   const c = await stripe<{ id: string }>(env, 'POST', 'customers', {
     email: user.email,
     name: acct.name,
-    metadata: { account_id: String(acct.id) },
+    metadata: { [META_KEY]: String(acct.id) },
   });
   await env.DB.prepare('UPDATE accounts SET stripe_customer_id = ? WHERE id = ?').bind(c.id, acct.id).run();
   return c.id;
@@ -138,7 +145,14 @@ export interface StripeSubscription {
   trial_end: number | null;
   current_period_end?: number;
   metadata?: Record<string, string>;
-  items?: { data?: { id: string; quantity?: number; current_period_end?: number }[] };
+  items?: { data?: { id: string; quantity?: number; current_period_end?: number; price?: { id: string } | string }[] };
+}
+
+/** True when the subscription was made by this app: our metadata, or our Pro price. */
+export function isOurSubscription(env: Env, sub: StripeSubscription): boolean {
+  if (sub.metadata?.[META_KEY]) return true;
+  const priceId = (p: { id: string } | string | undefined) => (typeof p === 'string' ? p : p?.id);
+  return Boolean(env.STRIPE_PRICE_ID) && Boolean(sub.items?.data?.some((i) => priceId(i.price) === env.STRIPE_PRICE_ID));
 }
 
 function planStatusOf(stripeStatus: string): PlanStatus {
@@ -161,9 +175,10 @@ function planStatusOf(stripeStatus: string): PlanStatus {
 
 const iso = (unix: number | null | undefined) => (unix ? new Date(unix * 1000).toISOString() : null);
 
-/** Copies a Stripe subscription onto its account. Returns false when no account matches it. */
+/** Copies a Stripe subscription onto its account. Returns false when it isn't ours or no account matches it. */
 export async function applySubscription(env: Env, sub: StripeSubscription): Promise<boolean> {
-  const byMeta = Number(sub.metadata?.account_id);
+  if (!isOurSubscription(env, sub)) return false;
+  const byMeta = Number(sub.metadata?.[META_KEY]);
   const row = await env.DB.prepare(`SELECT id, stripe_subscription_id FROM accounts WHERE stripe_customer_id = ? OR id = ?
      ORDER BY stripe_customer_id = ? DESC LIMIT 1`,
   )

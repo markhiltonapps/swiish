@@ -181,7 +181,7 @@ await step('checkout asks Stripe for one seat with a 7-day trial', async () => {
   const r = await fay.post('/api/billing/checkout');
   assert.equal(r.status, 200, JSON.stringify(r.data));
   assert.equal(r.data.url, 'https://checkout.stripe.test/cs_1');
-  assert.equal(lastCall('/v1/customers').params.get('metadata[account_id]'), String(fayAccount));
+  assert.equal(lastCall('/v1/customers').params.get('metadata[bizcard_account_id]'), String(fayAccount));
   const c = lastCall('/v1/checkout/sessions');
   assert.equal(c.auth, 'Bearer sk_test_fake');
   assert.equal(c.params.get('mode'), 'subscription');
@@ -190,7 +190,8 @@ await step('checkout asks Stripe for one seat with a 7-day trial', async () => {
   assert.equal(c.params.get('line_items[0][price]'), 'price_test');
   assert.equal(c.params.get('line_items[0][quantity]'), '1');
   assert.equal(c.params.get('subscription_data[trial_period_days]'), '7');
-  assert.equal(c.params.get('subscription_data[metadata][account_id]'), String(fayAccount));
+  assert.equal(c.params.get('subscription_data[metadata][bizcard_account_id]'), String(fayAccount));
+  assert.equal(c.params.get('metadata[bizcard_account_id]'), String(fayAccount));
   assert.match(c.params.get('success_url'), /\/admin\/billing\?checkout=done$/);
   assert.equal((await owner.post('/api/billing/checkout')).status, 400, 'a comped company has nothing to buy');
 });
@@ -198,6 +199,25 @@ await step('webhooks with a bad or missing signature are refused', async () => {
   const event = { id: 'evt_bad', type: 'customer.subscription.deleted', data: { object: {} } };
   assert.equal((await sendEvent(event, 'whsec_wrong')).status, 400);
   assert.equal((await anon.call('POST', '/api/stripe/webhook', JSON.stringify(event), { 'Content-Type': 'application/json' })).status, 400);
+});
+await step("other apps' subscriptions on the same Stripe account are ignored", async () => {
+  // Another app's subscription that happens to use a plain account_id that matches Fay's company.
+  const foreign = {
+    id: 'sub_other',
+    status: 'active',
+    customer: 'cus_other_app',
+    trial_end: null,
+    metadata: { account_id: String(fayAccount) },
+    items: { data: [{ id: 'si_other', quantity: 3, price: { id: 'price_other_app' } }] },
+  };
+  assert.equal((await sendEvent({ id: 'evt_foreign_1', type: 'customer.subscription.created', data: { object: foreign } })).status, 200);
+  const session = { id: 'cs_other', client_reference_id: String(fayAccount), customer: 'cus_other_app', subscription: 'sub_other', metadata: {} };
+  assert.equal((await sendEvent({ id: 'evt_foreign_2', type: 'checkout.session.completed', data: { object: session } })).status, 200);
+  const p = (await fay.get('/api/billing')).data.plan;
+  assert.equal(p.pro, false);
+  assert.equal(p.status, 'free');
+  assert.equal(p.has_billing, true, 'still the customer this app created, not the other app’s');
+  assert.ok(!calls.some((c) => c.path === '/v1/subscriptions/sub_other'), 'never even looked up');
 });
 await step('a completed checkout turns on Pro (trial)', async () => {
   const trialEnd = Math.floor(Date.now() / 1000) + 7 * 86400;
@@ -207,13 +227,21 @@ await step('a completed checkout turns on Pro (trial)', async () => {
     status: 'trialing',
     customer: 'cus_test_1',
     trial_end: trialEnd,
-    metadata: { account_id: String(fayAccount) },
-    items: { data: [{ id: 'si_1', quantity: 1, current_period_end: trialEnd }] },
+    metadata: { bizcard_account_id: String(fayAccount) },
+    items: { data: [{ id: 'si_1', quantity: 1, current_period_end: trialEnd, price: { id: 'price_test' } }] },
   };
   const event = {
     id: 'evt_1',
     type: 'checkout.session.completed',
-    data: { object: { id: 'cs_1', client_reference_id: String(fayAccount), customer: 'cus_test_1', subscription: 'sub_1' } },
+    data: {
+      object: {
+        id: 'cs_1',
+        client_reference_id: String(fayAccount),
+        customer: 'cus_test_1',
+        subscription: 'sub_1',
+        metadata: { bizcard_account_id: String(fayAccount) },
+      },
+    },
   };
   const r = await sendEvent(event);
   assert.equal(r.status, 200, JSON.stringify(r.data));

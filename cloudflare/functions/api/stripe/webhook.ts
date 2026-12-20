@@ -1,7 +1,7 @@
 // POST /api/stripe/webhook — Stripe tells us when a subscription starts, renews, fails or ends.
 // Set this URL as a webhook endpoint in Stripe with these events: checkout.session.completed,
 // customer.subscription.created, customer.subscription.updated, customer.subscription.deleted.
-import { applySubscription, type StripeSubscription } from '../../../server/billing';
+import { META_KEY, applySubscription, type StripeSubscription } from '../../../server/billing';
 import { handle, json } from '../../../server/http';
 import { stripe, verifyStripeSignature } from '../../../server/stripe';
 
@@ -26,13 +26,9 @@ export const onRequestPost = handle(async (ctx) => {
 
   try {
     const obj = event.data.object;
-    if (event.type === 'checkout.session.completed' && typeof obj.subscription === 'string') {
-      const accountId = Number(obj.client_reference_id);
-      if (Number.isInteger(accountId) && typeof obj.customer === 'string') {
-        await env.DB.prepare('UPDATE accounts SET stripe_customer_id = COALESCE(stripe_customer_id, ?) WHERE id = ?')
-          .bind(obj.customer, accountId)
-          .run();
-      }
+    const meta = obj.metadata as Record<string, string> | undefined;
+    // Other apps on the same Stripe account have their own checkouts; only ours carry META_KEY.
+    if (event.type === 'checkout.session.completed' && typeof obj.subscription === 'string' && meta?.[META_KEY]) {
       await applySubscription(env, await stripe<StripeSubscription>(env, 'GET', `subscriptions/${obj.subscription}`));
     } else if (event.type.startsWith('customer.subscription.')) {
       await applySubscription(env, obj as unknown as StripeSubscription);

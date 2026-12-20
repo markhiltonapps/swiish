@@ -243,6 +243,11 @@ tick box to give any company Pro at no charge. **New account** has the same opti
 
    or add them in the Cloudflare dashboard under the project's **Settings → Variables and Secrets**. Then deploy again.
 
+The Stripe account can be shared with other apps. Stripe sends every subscription event to every webhook, so this
+app only acts on subscriptions it made: ones tagged with `bizcard_account_id` in their metadata, or on the Pro price.
+A restricted key (`rk_live_…`) works in place of the secret key if it can write Customers, Checkout Sessions,
+Subscriptions and Customer portal, and read Prices and Products.
+
 Until all three are set, the Billing page says online payments aren't switched on yet, and everything else works.
 Try it end to end with test-mode keys (`sk_test_…`, card `4242 4242 4242 4242`) before switching to live keys; the live
 webhook needs its own endpoint and secret.
