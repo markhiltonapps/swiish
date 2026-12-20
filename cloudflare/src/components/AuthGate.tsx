@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { KeyRound, LockKeyhole, Sparkles } from 'lucide-react';
 import { api, errorMessage } from '../lib/api';
 import { useSession } from '../lib/session';
@@ -73,6 +74,12 @@ function SignIn({ subtitle }: { subtitle: string }) {
       <Button type="submit" loading={busy} className="w-full py-3">
         Sign in
       </Button>
+      <p className="text-center text-sm text-slate-600">
+        New here?{' '}
+        <Link to="/signup" className="font-semibold text-slate-900 underline">
+          Create your free card
+        </Link>
+      </p>
       <p className="text-center text-xs text-slate-500">
         Forgot your password? Ask your account owner or admin to reset it on the Team page.{' '}
         <button type="button" className="font-medium text-slate-700 underline" onClick={() => setRecover(true)}>

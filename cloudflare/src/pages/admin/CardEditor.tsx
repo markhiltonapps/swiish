@@ -6,6 +6,7 @@ import type { AdminCard, CardInput, PublicCard } from '../../../shared/types';
 import { MAX_SOCIAL_LABEL, SOCIAL_TYPES, socialLabel } from '../../../shared/social';
 import { slugify } from '../../../shared/util';
 import CardView from '../../components/CardView';
+import { ProBadge, UpgradeCard, usePro } from '../../components/Pro';
 import type { PitchAudio } from '../../lib/recorder';
 import { Alert, Avatar, Button, Field, Modal, Spinner, TextArea, TextInput, cx, inputClass } from '../../components/ui';
 import { api, errorMessage } from '../../lib/api';
@@ -57,6 +58,7 @@ const BLANK: CardInput = {
 export default function CardEditor() {
   const { id } = useParams();
   const isNew = !id;
+  const pro = usePro();
   const navigate = useNavigate();
   const [form, setForm] = useState<CardInput>(BLANK);
   const [loaded, setLoaded] = useState(isNew);
@@ -246,7 +248,7 @@ export default function CardEditor() {
     pitch_seconds: pitchSeconds,
   };
   const preview =
-    form.card_style === 'hologram' ? (
+    pro && form.card_style === 'hologram' ? (
       <Suspense fallback={<div className="h-[720px] bg-[#05070a]" />}>
         <HologramCard card={previewCard} preview />
       </Suspense>
@@ -272,6 +274,9 @@ export default function CardEditor() {
       </div>
       {error && <Alert>{error}</Alert>}
       {notice && <Alert kind="success">{notice}</Alert>}
+      {isNew && searchParams.get('welcome') && (
+        <Alert kind="success">Welcome! Your account is ready. Fill in your details below and tap Create to get your card and QR code.</Alert>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
         <div className="space-y-5">
@@ -321,7 +326,13 @@ export default function CardEditor() {
               />
           </Section>
 
-          <Section title="Card style">
+          <Section title="Card style" pro>
+            {!pro ? (
+              <UpgradeCard title="Hologram card with your voice pitch" compact>
+                Stand out with a glowing hologram of you and a short recorded pitch people can play. On the Free plan your card uses the
+                classic style.
+              </UpgradeCard>
+            ) : (
             <Suspense fallback={<Spinner />}>
               <HologramEditor
                 form={form}
@@ -333,6 +344,7 @@ export default function CardEditor() {
                 stats={savedPitch.url && !audioChange ? { plays: savedPitch.plays, completes: savedPitch.completes } : undefined}
               />
             </Suspense>
+            )}
           </Section>
 
           <Section title="Contact details">
@@ -344,7 +356,12 @@ export default function CardEditor() {
             <TextArea label="Address" rows={2} value={form.address} onChange={(e) => set('address', e.target.value)} />
           </Section>
 
-          <Section title="Meetings" id="booking">
+          <Section title="Meetings" id="booking" pro>
+            {!pro ? (
+              <UpgradeCard title="Let people book a meeting from your card" compact>
+                Add a “Book a meeting” button that opens your calendar right on your card, so new contacts can grab a time on the spot.
+              </UpgradeCard>
+            ) : (
             <Suspense fallback={<Spinner />}>
               <BookingSetup
                 value={form.booking_url}
@@ -354,6 +371,7 @@ export default function CardEditor() {
                 name={form.name}
               />
             </Suspense>
+            )}
           </Section>
 
           <Section title="Social links">
@@ -582,7 +600,12 @@ export default function CardEditor() {
             </Section>
           )}
 
-          <Section title="CRM webhook">
+          <Section title="CRM webhook" pro>
+            {!pro ? (
+              <UpgradeCard title="Send leads to your CRM" compact>
+                Every new lead goes straight into GoHighLevel, Zapier, Make or any tool with an inbound webhook.
+              </UpgradeCard>
+            ) : (
             <Field
               label="Webhook URL"
               hint="Leads from this card's “Share Your Info” form (and cards its owner scans) are POSTed here as JSON — e.g. a GoHighLevel, Zapier or Make inbound webhook. Leave blank to use your company's webhook from Settings."
@@ -602,6 +625,7 @@ export default function CardEditor() {
                 </div>
               )}
             </Field>
+            )}
           </Section>
 
           <Section title="Visibility">
@@ -630,10 +654,13 @@ export default function CardEditor() {
   );
 }
 
-function Section({ title, id, children }: { title: string; id?: string; children: React.ReactNode }) {
+function Section({ title, id, pro, children }: { title: string; id?: string; pro?: boolean; children: React.ReactNode }) {
   return (
     <section id={id} className="scroll-mt-24 space-y-4 rounded-3xl bg-white p-5 ring-1 ring-slate-200">
-      <h2 className="font-semibold">{title}</h2>
+      <h2 className="flex items-center gap-2 font-semibold">
+        {title}
+        {pro && <ProBadge />}
+      </h2>
       {children}
     </section>
   );

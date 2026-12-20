@@ -2,6 +2,7 @@ import { isManager, type Role, type SessionAccount, type SessionUser } from '../
 import type { Ctx, Env } from './env';
 import { fromBase64Url, hmac, safeEqual, sha256Hex, toBase64Url } from './crypto';
 import { HttpError, clientIp } from './http';
+import { proSql } from './billing';
 
 export const SESSION_COOKIE = 'dc_session';
 const SESSION_TTL = 60 * 60 * 24 * 30; // 30 days — the phone app should stay signed in
@@ -15,6 +16,8 @@ export interface AuthUser extends SessionUser {
   session_version: number;
   /** Account setting: managers see only their own leads too. */
   private_leads: boolean;
+  /** The company has Pro (paid, trialing or given free). */
+  pro: boolean;
 }
 
 interface SessionPayload {
@@ -75,10 +78,11 @@ interface UserRow {
   must_change_password: number;
   is_platform_admin: number;
   private_leads: number;
+  pro: number;
 }
 
 export const USER_SELECT = `SELECT u.id, u.account_id, a.name AS account_name, u.name, u.email, u.role, u.session_version,
-  u.must_change_password, u.is_platform_admin, a.private_leads
+  u.must_change_password, u.is_platform_admin, a.private_leads, ${proSql('a')} AS pro
   FROM users u JOIN accounts a ON a.id = u.account_id`;
 
 export function toAuthUser(r: UserRow): AuthUser {
@@ -93,6 +97,7 @@ export function toAuthUser(r: UserRow): AuthUser {
     must_change_password: r.must_change_password === 1,
     is_platform_admin: r.is_platform_admin === 1,
     private_leads: r.private_leads === 1,
+    pro: r.pro === 1,
   };
 }
 
@@ -106,7 +111,7 @@ export function publicUser(u: AuthUser): { user: SessionUser; account: SessionAc
       is_platform_admin: u.is_platform_admin,
       must_change_password: u.must_change_password,
     },
-    account: { id: u.account_id, name: u.account_name, private_leads: u.private_leads },
+    account: { id: u.account_id, name: u.account_name, private_leads: u.private_leads, pro: u.pro },
   };
 }
 

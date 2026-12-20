@@ -17,7 +17,8 @@ export const onRequestPost = handle(async (ctx) => {
   const hash = await hashPassword(newPassword(body.password));
 
   const webhook = await getSetting(env.DB, 'default_webhook_url');
-  const account = await env.DB.prepare('INSERT INTO accounts (name, webhook_url) VALUES (?, ?) RETURNING id')
+  // The app owner's own company always has Pro.
+  const account = await env.DB.prepare('INSERT INTO accounts (name, webhook_url, comped) VALUES (?, ?, 1) RETURNING id')
     .bind(accountName, webhook || null)
     .first<{ id: number }>();
   // Guarded insert: if two setups race, only the first creates a user.
@@ -47,6 +48,7 @@ export const onRequestPost = handle(async (ctx) => {
     must_change_password: false,
     is_platform_admin: true,
     private_leads: false,
+    pro: true,
   };
   const token = await createSessionToken(env, auth);
   return json(publicUser(auth), { status: 201, headers: { 'Set-Cookie': sessionCookie(request, token) } });

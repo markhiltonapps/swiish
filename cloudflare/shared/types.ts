@@ -154,6 +154,8 @@ export interface SessionAccount {
   name: string;
   /** Everyone, owners and admins included, sees only their own leads. */
   private_leads: boolean;
+  /** Pro features are on for this company. */
+  pro: boolean;
 }
 
 export interface TeamMember {
@@ -175,9 +177,17 @@ export interface AccountSummary {
   owner_name: string | null;
   owner_email: string | null;
   user_count: number;
+  active_user_count: number;
   card_count: number;
   lead_count: number;
   created_at: string;
+  plan_status: import('./plans').PlanStatus;
+  comped: boolean;
+  seats: number;
+  trial_ends_at: string | null;
+  current_period_end: string | null;
+  stripe_customer_id: string | null;
+  signup_source: 'self' | 'admin';
 }
 
 export const isManager = (role: Role | null | undefined): boolean => role === 'owner' || role === 'admin';

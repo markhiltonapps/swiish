@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Camera, CheckCircle2, ChevronLeft, ImagePlus, LogOut, RefreshCw, Send, UserPlus } from 'lucide-react';
 import { EMPTY_CONTACT, type ContactInfo } from '../../shared/types';
 import AuthGate from '../components/AuthGate';
+import { UpgradeCard, usePro } from '../components/Pro';
 import { Alert, Button, TextArea, TextInput } from '../components/ui';
 import { CONTACT_FIELDS } from '../lib/contactFields';
 import { api, errorMessage } from '../lib/api';
@@ -15,8 +16,26 @@ type Stage = 'capture' | 'reading' | 'review' | 'saved';
 export default function Scan() {
   return (
     <AuthGate subtitle="Sign in to scan business cards.">
-      <Scanner />
+      <ScanGate />
     </AuthGate>
+  );
+}
+
+function ScanGate() {
+  const pro = usePro();
+  if (pro) return <Scanner />;
+  return (
+    <div className="mx-auto min-h-screen max-w-md px-5 pb-10">
+      <header className="flex items-center gap-1 pt-[max(1rem,env(safe-area-inset-top))] pb-4">
+        <Link to="/app" className="-ml-2 rounded-lg p-2 text-slate-600 hover:bg-white" aria-label="Home">
+          <ChevronLeft className="size-5" />
+        </Link>
+        <h1 className="text-lg font-bold">Scan a card</h1>
+      </header>
+      <UpgradeCard title="Scan paper business cards">
+        Snap a photo of any business card and the details are filled in for you, saved to your leads and sent to your CRM.
+      </UpgradeCard>
+    </div>
   );
 }
 

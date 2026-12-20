@@ -1,6 +1,7 @@
 // GET  /api/admin/team — everyone in the account (owners and admins only).
 // POST /api/admin/team { name, email, role, password } — adds a person with a temporary password.
 import { requireUser } from '../../../../server/auth';
+import { syncSeats } from '../../../../server/billing';
 import { HttpError, handle, json, readJson } from '../../../../server/http';
 import { hashPassword, newPassword } from '../../../../server/password';
 import { EMAIL_TAKEN, TEAM_SELECT, assignableRole, isUniqueEmailError, toTeamMember, type TeamRow } from '../../../../server/team';
@@ -35,6 +36,7 @@ export const onRequestPost = handle(async (ctx) => {
     if (isUniqueEmailError(err)) throw new HttpError(409, EMAIL_TAKEN);
     throw err;
   }
+  syncSeats(ctx, user.account_id);
   const row = await ctx.env.DB.prepare(`${TEAM_SELECT} WHERE u.id = ?`).bind(id).first<TeamRow>();
   return json({ member: toTeamMember(row!) }, { status: 201 });
 });

@@ -1,6 +1,7 @@
 import type { ContactInfo, LeadSource } from '../shared/types';
 import { splitName } from '../shared/util';
 import type { Ctx } from './env';
+import { proSql } from './billing';
 import { bumpStats, getSetting } from './db';
 
 export interface LeadCardRef {
@@ -10,14 +11,17 @@ export interface LeadCardRef {
   webhook_url: string | null;
 }
 
-/** Card webhook, then the account's webhook, then the pre-setup global default. */
+/** Card webhook, then the account's webhook, then the pre-setup global default. Sending to a CRM is a Pro feature. */
 export async function resolveWebhook(db: D1Database, accountId: number | null, cardWebhook: string | null): Promise<string> {
-  if (cardWebhook) return cardWebhook;
   if (accountId) {
-    const row = await db.prepare('SELECT webhook_url FROM accounts WHERE id = ?').bind(accountId).first<{ webhook_url: string | null }>();
-    return row?.webhook_url ?? '';
+    const row = await db
+      .prepare(`SELECT webhook_url, ${proSql('a')} AS pro FROM accounts a WHERE a.id = ?`)
+      .bind(accountId)
+      .first<{ webhook_url: string | null; pro: number }>();
+    if (!row?.pro) return '';
+    return cardWebhook || row.webhook_url || '';
   }
-  return getSetting(db, 'default_webhook_url');
+  return cardWebhook || getSetting(db, 'default_webhook_url');
 }
 
 export function buildWebhookPayload(

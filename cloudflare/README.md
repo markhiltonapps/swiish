@@ -13,6 +13,7 @@ A mobile-first digital business card app (Blinq-style) that runs entirely on Clo
 | **Share Your Info** | Visitors send their name, phone, email, company and notes back. Saved to D1 and POSTed to the card's CRM webhook (e.g. GoHighLevel). Honeypot + per-IP rate limit. |
 | `/scan` | Paper card scanner (any signed-in person; the lead is theirs). Snap a photo → AI vision OCR (Gemini by default, OpenAI optional) → editable review form → **Download .vcf to Phone** or **Save to Leads & Send to CRM Webhook**. |
 | **Hologram card** | Optional card style: the person's photo, cut out and cropped to head and shoulders, glowing on a projector disc, floating social buttons, and a **Hear my pitch** button that plays their recorded elevator pitch with live captions. See [Hologram card](#hologram-card). |
+| `/signup` | Self-serve sign-up for a free account. Pro ($4.99 per person per month, 7-day trial) is bought through Stripe from `/admin/billing`. See [Plans and billing](#plans-and-billing). |
 | `/admin` | Dashboard (email + password login): create/edit/delete cards with live preview and banner colour or image, team and roles, analytics (views, QR scans, contact saves, leads – lifetime and daily), leads list with search/filters, CSV export, webhook settings + test button. |
 
 Analytics: a view is counted once per browser session (by the browser, so link-preview bots don't inflate it). QR codes carry `?src=qr`, so QR scans are counted separately. Every `.vcf` download is counted as a contact save.
@@ -129,6 +130,9 @@ In the Cloudflare dashboard you can connect the repository to the Pages project 
 | `GEMINI_MODEL` | var | Default `gemini-3.8-flash`. `gemini-3.5-flash-lite` is cheaper/faster. |
 | `OPENAI_MODEL` | var | Default `gpt-6.1-terra`. |
 | `APP_NAME` | var | Name shown in the admin and scanner. |
+| `STRIPE_SECRET_KEY` | secret | Stripe secret key (`sk_live_…`, or `sk_test_…` while testing). See *Plans and billing*. |
+| `STRIPE_PRICE_ID` | secret | The Pro price in Stripe (`price_…`): $4.99 per month, per unit. |
+| `STRIPE_WEBHOOK_SECRET` | secret | Signing secret of the Stripe webhook endpoint (`whsec_…`). |
 
 Logins are throttled to 10 failed attempts per IP per 15 minutes. Sessions last 30 days (HttpOnly, SameSite=Strict cookie). Passwords are stored as PBKDF2-SHA256 hashes.
 
@@ -156,6 +160,7 @@ the fields to a *Create/Update Contact* action. Delivery status per lead is show
 | `npm run preview` | Build and run locally with Functions + local D1 |
 | `npm run db:remote` | Apply any new migrations to the remote D1 (safe to re-run) |
 | `npm run test:isolation` | Account/role isolation test against a local server (see *Accounts and people*) |
+| `npm run test:billing` | Free/Pro, sign-up and Stripe billing test against a local server and a fake Stripe (see *Plans and billing*) |
 | `npx wrangler d1 execute digital-cards-db --remote --command "SELECT slug, view_count FROM cards"` | Ad-hoc SQL |
 | `npx wrangler pages deployment tail --project-name digital-cards` | Live production logs |
 
@@ -195,11 +200,61 @@ company webhook. `SCAN_PIN` is no longer used; delete it in Cloudflare if you se
 To check isolation locally, start from an empty local DB (`rm -rf .wrangler/state`, then `npm run db:local`), run
 `npm run preview`, and in a second terminal run `npm run test:isolation`.
 
+## Plans and billing
+
+There are two plans, set in `shared/plans.ts` (keep the price there in step with Stripe):
+
+- **Free**: the card, QR code, Save to Contacts, Share Your Info lead capture, the leads list and CSV export.
+- **Pro**, $4.99 per person per month with a 7-day free trial: booking, the hologram card and voice pitch, the card scanner,
+  sending leads to a CRM webhook, and analytics.
+
+Anyone can sign up for a free account at **/signup** (the website's *Start free* buttons go there). An owner or admin
+starts Pro from **Settings → Plan & billing** (`/admin/billing`), which opens Stripe Checkout; they add a card but aren't
+charged until the trial ends. Each company gets one trial. Billing is per active person: adding someone, or switching
+someone off on the Team page, changes the number of seats on the Stripe subscription (prorated). **Manage billing**
+opens Stripe's own portal to change the card, see invoices or cancel.
+
+On Free, the public card shows the classic style without the booking button or voice pitch, the Pro screens show a
+"Try Pro free" card instead, and leads are saved but not sent to the CRM. Nothing is deleted: turning Pro on brings
+everything back. A failed payment keeps Pro while Stripe retries the card; once the subscription is canceled or unpaid
+the company is back on Free.
+
+Every company that existed before billing was added keeps Pro free ("comped"), and the app owner's own company always
+has it. On the **Accounts** page the app owner sees monthly revenue, paying companies, trials, payments that need
+attention and sign-ups, every company's plan, seats and renewal date with a link to it in Stripe, and a **Free Pro**
+tick box to give any company Pro at no charge. **New account** has the same option.
+
+### Setting up Stripe (once)
+
+1. In the Stripe dashboard, create a product **Pro** with a recurring price of **$4.99 per month**, charged per unit
+   (people). Copy the price ID (`price_…`).
+2. **Developers → Webhooks → Add endpoint**: `https://bizcard.neatoventures.com/api/stripe/webhook`, with the events
+   `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated` and
+   `customer.subscription.deleted`. Copy its signing secret (`whsec_…`).
+3. **Settings → Billing → Customer portal**: turn it on and allow customers to update payment methods, see invoices and
+   cancel.
+4. Add the three secrets to the Pages project, one at a time (each asks for the value):
+
+   ```bash
+   npx wrangler pages secret put STRIPE_SECRET_KEY --project-name digital-cards
+   npx wrangler pages secret put STRIPE_PRICE_ID --project-name digital-cards
+   npx wrangler pages secret put STRIPE_WEBHOOK_SECRET --project-name digital-cards
+   ```
+
+   or add them in the Cloudflare dashboard under the project's **Settings → Variables and Secrets**. Then deploy again.
+
+Until all three are set, the Billing page says online payments aren't switched on yet, and everything else works.
+Try it end to end with test-mode keys (`sk_test_…`, card `4242 4242 4242 4242`) before switching to live keys; the live
+webhook needs its own endpoint and secret.
+
+To test billing locally without Stripe, run the isolation test first, then restart the server pointed at the fake Stripe
+that `tests/billing.test.mjs` starts (the exact command is at the top of that file) and run `npm run test:billing`.
+
 ## Marketing site
 
 `/` is the public website for the product (`src/pages/Home.tsx`); `functions/index.ts` adds its search and link-preview
 tags. The product name, site address and "Book a demo" link live in `shared/brand.ts`. Every card ends with a
-"Powered by" link to the site. The site's **Get started** form (`/api/contact`) saves each inquiry as a lead for the app
+"Powered by" link to the site. The site's **Start free** buttons go to `/signup`, and its **Pricing** section shows Free and Pro. The **Get started** form (`/api/contact`), for teams, saves each inquiry as a lead for the app
 owner, tagged `website`, and sends it to that company's CRM webhook.
 
 The **Hologram** section runs the real hologram card on an AI-generated portrait of a made-up person

@@ -218,7 +218,7 @@ await step('banner colour and image are saved and served', async () => {
   assert.equal((await owner.get('/api/admin/cards')).data.cards[0].cover, '');
 });
 await step('the app owner creates a second company', async () => {
-  const r = await owner.post('/api/platform/accounts', { account_name: 'Other Co', name: 'Oscar', email: 'oscar@other.test', password: 'temp-pass-2' });
+  const r = await owner.post('/api/platform/accounts', { account_name: 'Other Co', name: 'Oscar', email: 'oscar@other.test', password: 'temp-pass-2', comped: true });
   assert.equal(r.status, 201, JSON.stringify(r.data));
   const list = (await owner.get('/api/platform/accounts')).data.accounts;
   assert.equal(list.length, 2);

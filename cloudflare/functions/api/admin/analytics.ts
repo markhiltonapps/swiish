@@ -1,10 +1,13 @@
 // GET /api/admin/analytics?days=30&card_id= — daily views / scans / vCard saves / leads / pitch plays / booking opens for the cards this person may see.
 import type { DailyStat } from '../../../shared/types';
 import { cardScope, requireUser } from '../../../server/auth';
+import { requirePro } from '../../../server/billing';
 import { handle, json } from '../../../server/http';
 
 export const onRequestGet = handle(async (ctx) => {
-  const scope = cardScope(await requireUser(ctx));
+  const user = await requireUser(ctx);
+  requirePro(user);
+  const scope = cardScope(user);
   const url = new URL(ctx.request.url);
   const days = Math.min(Math.max(Number(url.searchParams.get('days')) || 30, 1), 365);
   const cardId = Number(url.searchParams.get('card_id')) || null;

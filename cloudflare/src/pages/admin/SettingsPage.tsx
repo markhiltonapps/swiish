@@ -1,12 +1,17 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
+import { ChevronRight, Sparkles } from 'lucide-react';
+import { TRIAL_DAYS } from '../../../shared/plans';
 import type { Settings } from '../../../shared/types';
 import { ChangePasswordForm } from '../../components/AuthGate';
+import { ProBadge, usePro } from '../../components/Pro';
 import { Alert, Button, Spinner, TextInput, cx } from '../../components/ui';
 import { api, errorMessage } from '../../lib/api';
 import { useSession } from '../../lib/session';
 
 export default function SettingsPage() {
   const { user, refresh } = useSession();
+  const pro = usePro();
   const [settings, setSettings] = useState<Settings | null>(null);
   const [accountName, setAccountName] = useState('');
   const [webhook, setWebhook] = useState('');
@@ -88,9 +93,26 @@ export default function SettingsPage() {
       {error && <Alert>{error}</Alert>}
       {notice && <Alert kind="success">{notice}</Alert>}
 
+      <Link
+        to="/admin/billing"
+        className="flex items-center gap-3 rounded-3xl bg-white p-5 ring-1 ring-slate-200 hover:bg-slate-50"
+      >
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-amber-100 text-amber-700">
+          <Sparkles className="size-5" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold">Plan & billing</span>
+          <span className="block text-sm text-slate-500">
+            {pro ? 'You’re on Pro. See seats, renewal and invoices.' : `You’re on Free. Try Pro free for ${TRIAL_DAYS} days.`}
+          </span>
+        </span>
+        <ChevronRight className="size-5 text-slate-400" />
+      </Link>
+
       <form onSubmit={save} className="space-y-4 rounded-3xl bg-white p-5 ring-1 ring-slate-200">
         <h2 className="font-semibold">Company</h2>
         <TextInput label="Company name" required disabled={!editable} value={accountName} onChange={(e) => setAccountName(e.target.value)} />
+        {pro ? (
         <TextInput
           label="CRM webhook URL"
           placeholder="https://services.leadconnectorhq.com/hooks/…"
@@ -99,14 +121,24 @@ export default function SettingsPage() {
           onChange={(e) => setWebhook(e.target.value)}
           hint="Every new lead in your company is sent here, unless a card has its own webhook URL."
         />
+        ) : (
+          <p className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
+            <ProBadge /> Sending leads to your CRM is part of Pro.{' '}
+            <Link to="/admin/billing" className="font-semibold text-slate-900 underline">
+              Try it free
+            </Link>
+          </p>
+        )}
         {editable ? (
           <div className="flex gap-2">
             <Button type="submit" loading={saving}>
               Save
             </Button>
-            <Button type="button" variant="secondary" loading={testing} disabled={!webhook} onClick={test}>
-              Send test lead
-            </Button>
+            {pro && (
+              <Button type="button" variant="secondary" loading={testing} disabled={!webhook} onClick={test}>
+                Send test lead
+              </Button>
+            )}
           </div>
         ) : (
           <p className="text-xs text-slate-500">Only your company’s owner or admins can change these.</p>

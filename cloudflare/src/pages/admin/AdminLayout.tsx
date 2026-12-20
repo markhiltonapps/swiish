@@ -1,5 +1,5 @@
 import { NavLink, Outlet, Link } from 'react-router-dom';
-import { Building2, ChartColumn, ChevronLeft, House, IdCard, LogOut, ScanLine, Settings, UserCog, Users } from 'lucide-react';
+import { Building2, ChartColumn, ChevronLeft, House, IdCard, LogOut, ScanLine, Settings, Sparkles, UserCog, Users } from 'lucide-react';
 import AuthGate from '../../components/AuthGate';
 import { cx } from '../../components/ui';
 import { useSession } from '../../lib/session';
@@ -53,6 +53,15 @@ function Dashboard() {
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-1">
+            <Link
+              to="/admin/billing"
+              className={cx(
+                'flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold whitespace-nowrap ring-1',
+                account?.pro ? 'bg-amber-50 text-amber-800 ring-amber-200' : 'bg-amber-400 text-slate-900 ring-amber-500 hover:bg-amber-300',
+              )}
+            >
+              <Sparkles className="size-3.5" /> {account?.pro ? 'Pro' : 'Try Pro'}
+            </Link>
             <Link to="/scan" className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100">
               <ScanLine className="size-4" /> <span className="hidden sm:inline">Scanner</span>
             </Link>

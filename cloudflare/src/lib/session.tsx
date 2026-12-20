@@ -17,6 +17,14 @@ export interface SetupInput {
   password: string;
 }
 
+export interface SignupInput {
+  name: string;
+  email: string;
+  password: string;
+  company: string;
+  website: string;
+}
+
 interface SessionState {
   loading: boolean;
   user: SessionUser | null;
@@ -27,6 +35,7 @@ interface SessionState {
   appName: string;
   login: (email: string, password: string) => Promise<void>;
   setup: (input: SetupInput) => Promise<void>;
+  signup: (input: SignupInput) => Promise<void>;
   changePassword: (current: string, next: string) => Promise<void>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
@@ -74,6 +83,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const setup = useCallback(async (input: SetupInput) => apply(await api<SessionPayload>('/api/auth/setup', { body: input })), [apply]);
 
+  const signup = useCallback(async (input: SignupInput) => apply(await api<SessionPayload>('/api/auth/signup', { body: input })), [apply]);
+
   const changePassword = useCallback(
     async (current: string, next: string) =>
       apply(await api<SessionPayload>('/api/auth/password', { method: 'PUT', body: { current_password: current, new_password: next } })),
@@ -88,7 +99,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   return (
     <SessionContext.Provider
-      value={{ loading, user, account, manager: isManager(user?.role), needsSetup, appName, login, setup, changePassword, logout, refresh }}
+      value={{ loading, user, account, manager: isManager(user?.role), needsSetup, appName, login, setup, signup, changePassword, logout, refresh }}
     >
       {children}
     </SessionContext.Provider>

@@ -26,6 +26,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { BRAND } from '../../shared/brand';
+import { FREE_FEATURES, PRO_FEATURES, PRO_PRICE, TRIAL_DAYS } from '../../shared/plans';
 import type { PublicCard } from '../../shared/types';
 import AtomMark from '../components/AtomMark';
 import CardView from '../components/CardView';
@@ -110,6 +111,7 @@ export default function Home() {
         <Crm />
         <Wearables />
         <Teams />
+        <Pricing />
         <Faq />
         <GetStarted />
       </main>
@@ -181,6 +183,7 @@ function Nav() {
     ['#crm', 'CRM'],
     ['#wearables', 'Wearables'],
     ['#teams', 'Teams'],
+    ['#pricing', 'Pricing'],
     ['#faq', 'FAQ'],
   ];
   return (
@@ -201,9 +204,9 @@ function Nav() {
           <Link to="/app" className="nv-btn hidden px-3 py-2 text-xs whitespace-nowrap text-[var(--nv-brown)] hover:underline sm:inline-flex">
             Sign in
           </Link>
-          <a href="#get-started" className="nv-btn nv-btn-ghost px-3 py-2 text-xs whitespace-nowrap sm:px-4">
-            Get started
-          </a>
+          <Link to="/signup" className="nv-btn nv-btn-ghost px-3 py-2 text-xs whitespace-nowrap sm:px-4">
+            Start free
+          </Link>
         </div>
       </div>
     </header>
@@ -242,9 +245,9 @@ function Hero() {
             their details back, and the lead lands in your list and your CRM.
           </p>
           <div className="mt-8 flex flex-wrap gap-4">
-            <a href="#get-started" className="nv-btn nv-btn-primary inline-flex items-center gap-2 px-6 py-4 text-sm">
-              Get started <ArrowRight className="size-4" aria-hidden="true" />
-            </a>
+            <Link to="/signup" className="nv-btn nv-btn-primary inline-flex items-center gap-2 px-6 py-4 text-sm">
+              Create your free card <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
             <a href={BRAND.demoUrl} target="_blank" rel="noopener" className="nv-btn nv-btn-ghost inline-flex items-center px-6 py-4 text-sm">
               Book a demo<span className="sr-only"> (opens in a new tab)</span>
             </a>
@@ -828,6 +831,66 @@ function Teams() {
   );
 }
 
+function Pricing() {
+  return (
+    <section id="pricing" className="nv-plate py-20">
+      <div className="mx-auto max-w-5xl px-4 sm:px-6">
+        <SectionHead
+          eyebrow="Pricing"
+          title="Free to start. Pro when you’re ready."
+          lede={`Everyone gets a free card. Turn on Pro for ${PRO_PRICE} per person per month, with ${TRIAL_DAYS} days free to try it.`}
+          center
+        />
+        <div className="mt-12 grid gap-6 md:grid-cols-2">
+          <div className="nv-card flex flex-col p-7">
+            <h3 className="font-display text-lg font-bold tracking-[0.06em] uppercase">Free</h3>
+            <p className="mt-2">
+              <span className="font-display text-4xl font-bold">$0</span>
+              <span className="text-[var(--nv-retro)]"> forever</span>
+            </p>
+            <ul className="mt-6 flex-1 space-y-3">
+              {FREE_FEATURES.map((t) => (
+                <li key={t} className="flex gap-2">
+                  <Check className="mt-1 size-4 shrink-0 text-[var(--nv-teal-ink)]" aria-hidden="true" strokeWidth={3} /> {t}
+                </li>
+              ))}
+            </ul>
+            <Link to="/signup" className="nv-btn nv-btn-ghost mt-8 inline-flex justify-center px-6 py-4 text-sm">
+              Create your free card
+            </Link>
+          </div>
+          <div className="nv-card relative flex flex-col border-[var(--nv-orange)] p-7">
+            <span className="font-display absolute -top-3 right-6 rounded-full border-2 border-[var(--nv-border)] bg-[var(--nv-mustard)] px-3 py-0.5 text-xs font-bold tracking-[0.12em] uppercase">
+              {TRIAL_DAYS} days free
+            </span>
+            <h3 className="font-display flex items-center gap-2 text-lg font-bold tracking-[0.06em] uppercase">
+              <Sparkles className="size-5 text-[var(--nv-orange-ink)]" aria-hidden="true" /> Pro
+            </h3>
+            <p className="mt-2">
+              <span className="font-display text-4xl font-bold">{PRO_PRICE}</span>
+              <span className="text-[var(--nv-retro)]"> per person / month</span>
+            </p>
+            <ul className="mt-6 flex-1 space-y-3">
+              <li className="flex gap-2 text-[var(--nv-retro)]">
+                <Check className="mt-1 size-4 shrink-0" aria-hidden="true" strokeWidth={3} /> Everything in Free
+              </li>
+              {PRO_FEATURES.map((t) => (
+                <li key={t} className="flex gap-2">
+                  <Check className="mt-1 size-4 shrink-0 text-[var(--nv-orange-ink)]" aria-hidden="true" strokeWidth={3} /> {t}
+                </li>
+              ))}
+            </ul>
+            <Link to="/signup" className="nv-btn nv-btn-primary mt-8 inline-flex justify-center px-6 py-4 text-sm">
+              Start free, try Pro
+            </Link>
+            <p className="mt-3 text-center text-sm text-[var(--nv-retro)]">Cancel any time. Only pay for people who are active.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 const FAQ = [
   {
     q: 'Does the other person need an app?',
@@ -851,6 +914,14 @@ const FAQ = [
     q: 'What do I need for a hologram card?',
     a: 'Just a photo of yourself. The background is removed for you on your phone. Add a voice pitch whenever you like: read it off the built-in teleprompter or upload a voice memo.',
   },
+  {
+    q: 'How much does it cost?',
+    a: `Your card, QR code, Save to Contacts and lead capture are free. Pro adds booking, the hologram card with voice pitch, the card scanner, CRM sending and analytics for ${PRO_PRICE} per person per month.`,
+  },
+  {
+    q: 'How does the free trial work?',
+    a: `Start Pro from the Billing page and you get ${TRIAL_DAYS} days free. Cancel before the trial ends and you pay nothing. If you don’t, Pro carries on at ${PRO_PRICE} per person per month. Cancel any time and your card goes back to the free version.`,
+  },
   { q: 'Are my leads private?', a: 'Yes. Each company’s cards and leads are kept separate, and people only see what their role allows.' },
 ];
 
@@ -858,7 +929,7 @@ function Faq() {
   const [open, setOpen] = useState<number | null>(0);
   const base = useId();
   return (
-    <section id="faq" className="nv-plate py-20">
+    <section id="faq" className="nv-paper py-20">
       <div className="mx-auto max-w-3xl px-4 sm:px-6">
         <SectionHead eyebrow="FAQ" title="Straight answers." center />
         <div className="nv-card mt-10 divide-y-2 divide-[var(--nv-border)]">
@@ -936,7 +1007,7 @@ function GetStarted() {
   };
 
   return (
-    <section id="get-started" className="nv-paper relative overflow-hidden py-20">
+    <section id="get-started" className="nv-plate relative overflow-hidden py-20">
       <div aria-hidden="true" className="nv-starburst absolute -right-40 -bottom-40 size-[36rem]" />
       <div className="relative mx-auto grid max-w-6xl gap-12 px-4 sm:px-6 lg:grid-cols-2">
         <div>
@@ -945,11 +1016,15 @@ function GetStarted() {
             title="Put your card in your pocket."
             lede={
               <>
-                Tell us about you and we’ll set up your <ProductName /> account. Rather talk first? Book a 30‑minute demo.
+                Make your free card in a minute. Setting up a whole team? Tell us about it and we’ll get everyone started. Rather talk first?
+                Book a 30‑minute demo.
               </>
             }
           />
-          <a href={BRAND.demoUrl} target="_blank" rel="noopener" className="nv-btn nv-btn-ghost mt-8 inline-flex items-center gap-2 px-5 py-3.5 text-sm">
+          <Link to="/signup" className="nv-btn nv-btn-primary mt-8 inline-flex items-center gap-2 px-6 py-4 text-sm">
+            Create your free card <ArrowRight className="size-4" aria-hidden="true" />
+          </Link>
+          <a href={BRAND.demoUrl} target="_blank" rel="noopener" className="nv-btn nv-btn-ghost mt-4 ml-0 inline-flex items-center gap-2 px-5 py-3.5 text-sm sm:ml-3">
             Book a demo <ArrowRight className="size-4" aria-hidden="true" />
             <span className="sr-only"> (opens in a new tab)</span>
           </a>
@@ -1004,7 +1079,7 @@ function GetStarted() {
                 </p>
               )}
               <button type="submit" disabled={busy} className="nv-btn nv-btn-primary w-full px-6 py-4 text-sm disabled:opacity-60">
-                {busy ? 'Sending…' : 'Request my account'}
+                {busy ? 'Sending…' : 'Set up my team'}
               </button>
               <p className="text-center text-sm text-[var(--nv-retro)]">* Required. We only use your details to contact you about <ProductName plain />.</p>
             </form>
@@ -1029,9 +1104,12 @@ function Footer() {
               <a href="#how" className="inline-block py-3 hover:underline">
                 How it works
               </a>
-              <a href="#get-started" className="inline-block py-3 hover:underline">
-                Get started
+              <a href="#pricing" className="inline-block py-3 hover:underline">
+                Pricing
               </a>
+              <Link to="/signup" className="inline-block py-3 hover:underline">
+                Start free
+              </Link>
               <Link to="/app" className="inline-block py-3 hover:underline">
                 Sign in
               </Link>

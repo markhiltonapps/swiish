@@ -1,12 +1,14 @@
 // GET /api/pitch/:slug — the card's recorded elevator pitch.
 // The URL carries ?v=<when it was recorded>, so it can be cached for good. Range requests are
 // answered too, because Safari asks for audio in pieces.
+import { proSql } from '../../../server/billing';
 import { handle, param } from '../../../server/http';
+// On the Free plan the pitch isn't served (the voice pitch is a Pro feature).
 
 export const onRequestGet = handle(async (ctx) => {
   const row = await ctx.env.DB.prepare(
-    `SELECT m.mime, m.data FROM card_media m JOIN cards c ON c.id = m.card_id
-     WHERE c.slug = ? AND c.is_active = 1 AND m.kind = 'pitch'`,
+    `SELECT m.mime, m.data FROM card_media m JOIN cards c ON c.id = m.card_id LEFT JOIN accounts a ON a.id = c.account_id
+     WHERE c.slug = ? AND c.is_active = 1 AND m.kind = 'pitch' AND (a.id IS NULL OR ${proSql('a')})`,
   )
     .bind(param(ctx, 'slug').toLowerCase())
     .first<{ mime: string; data: ArrayBuffer | number[] }>();

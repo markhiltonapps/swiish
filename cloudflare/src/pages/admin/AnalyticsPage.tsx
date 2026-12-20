@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { AdminCard, DailyStat } from '../../../shared/types';
+import { UpgradeCard, usePro } from '../../components/Pro';
 import { Alert, Spinner, cx, inputClass } from '../../components/ui';
 import { api, errorMessage } from '../../lib/api';
 
@@ -19,6 +20,21 @@ const METRICS: { key: keyof Omit<DailyStat, 'day'>; label: string }[] = [
 ];
 
 export default function AnalyticsPage() {
+  const pro = usePro();
+  if (!pro)
+    return (
+      <div className="mx-auto max-w-2xl space-y-5">
+        <h1 className="text-2xl font-bold">Analytics</h1>
+        <UpgradeCard title="See who’s looking at your card">
+          Daily card views, QR scans, contact saves, leads, pitch plays and meetings booked, for each card or your whole team. Lifetime totals
+          still show on your Cards page.
+        </UpgradeCard>
+      </div>
+    );
+  return <Analytics />;
+}
+
+function Analytics() {
   const [cards, setCards] = useState<AdminCard[]>([]);
   const [cardId, setCardId] = useState('');
   const [days, setDays] = useState(30);

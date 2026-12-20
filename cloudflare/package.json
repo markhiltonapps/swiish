@@ -13,7 +13,8 @@
     "db:local": "wrangler d1 migrations apply DB --local",
     "db:remote": "wrangler d1 migrations apply DB --remote",
     "deploy": "npm run build && wrangler pages deploy --branch main",
-    "test:isolation": "node tests/isolation.test.mjs"
+    "test:isolation": "node tests/isolation.test.mjs",
+    "test:billing": "node tests/billing.test.mjs"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^1.5.0",

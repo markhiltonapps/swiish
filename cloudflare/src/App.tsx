@@ -18,6 +18,8 @@ const AnalyticsPage = lazy(() => import('./pages/admin/AnalyticsPage'));
 const SettingsPage = lazy(() => import('./pages/admin/SettingsPage'));
 const TeamPage = lazy(() => import('./pages/admin/TeamPage'));
 const AccountsPage = lazy(() => import('./pages/admin/AccountsPage'));
+const BillingPage = lazy(() => import('./pages/admin/BillingPage'));
+const Signup = lazy(() => import('./pages/Signup'));
 
 export default function App() {
   return (
@@ -37,6 +39,7 @@ export default function App() {
           <SessionProvider>
             <Suspense fallback={<FullPageSpinner />}>
               <Routes>
+                <Route path="/signup" element={<Signup />} />
                 <Route path="/app" element={<AppHome />} />
                 <Route path="/app/qr" element={<AppQr />} />
                 <Route path="/scan" element={<Scan />} />
@@ -48,6 +51,7 @@ export default function App() {
                   <Route path="analytics" element={<AnalyticsPage />} />
                   <Route path="team" element={<TeamPage />} />
                   <Route path="accounts" element={<AccountsPage />} />
+                  <Route path="billing" element={<BillingPage />} />
                   <Route path="settings" element={<SettingsPage />} />
                 </Route>
                 <Route path="*" element={<NotFound />} />

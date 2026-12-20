@@ -1,3 +1,4 @@
+import { proSql } from './billing';
 import type { AdminCard, CardStyle, Lead, PublicCard, SocialLink, ThemeMode } from '../shared/types';
 
 export interface CardRow {
@@ -31,6 +32,8 @@ export interface CardRow {
   account_id: number | null;
   owner_user_id: number | null;
   owner_name?: string | null;
+  /** From getActiveCardBySlug: 0 when the card's company is on the Free plan. */
+  account_pro?: number | null;
   is_active: number;
   view_count: number;
   scan_count: number;
@@ -75,7 +78,9 @@ export function cardStyle(value: unknown): CardStyle {
   return value === 'hologram' ? 'hologram' : 'classic';
 }
 
+/** Public view of a card. On the Free plan Pro extras (booking, hologram, voice pitch) are left off. */
 export function toPublicCard(row: CardRow): PublicCard {
+  const free = row.account_pro === 0;
   return {
     slug: row.slug,
     name: row.name,
@@ -85,7 +90,7 @@ export function toPublicCard(row: CardRow): PublicCard {
     phone: row.phone ?? '',
     email: row.email ?? '',
     website: row.website ?? '',
-    booking_url: row.booking_url ?? '',
+    booking_url: free ? '' : (row.booking_url ?? ''),
     address: row.address ?? '',
     photo_url: photoUrl(row),
     socials: parseSocials(row.socials),
@@ -93,11 +98,11 @@ export function toPublicCard(row: CardRow): PublicCard {
     theme_mode: (row.theme_mode === 'dark' ? 'dark' : 'light') as ThemeMode,
     banner_color: row.banner_color ?? '',
     cover_url: coverUrl(row),
-    card_style: cardStyle(row.card_style),
+    card_style: free ? 'classic' : cardStyle(row.card_style),
     holo_color: row.holo_color ?? '',
     holo_photo_url: holoPhotoUrl(row),
     pitch_text: row.pitch_text ?? '',
-    pitch_audio_url: pitchAudioUrl(row),
+    pitch_audio_url: free ? '' : pitchAudioUrl(row),
     pitch_seconds: row.pitch_seconds ?? 0,
   };
 }
@@ -134,8 +139,15 @@ export async function loadCard(db: D1Database, id: number, scope: { sql: string;
   return db.prepare(`${CARD_LIST_SQL} WHERE c.id = ? AND ${scope.sql}`).bind(id, ...scope.binds).first<CardRow>();
 }
 
+/** An active card by its link, with account_pro (cards from before accounts existed count as Pro). */
 export async function getActiveCardBySlug(db: D1Database, slug: string): Promise<CardRow | null> {
-  return db.prepare('SELECT * FROM cards WHERE slug = ? AND is_active = 1').bind(slug.toLowerCase()).first<CardRow>();
+  return db
+    .prepare(
+      `SELECT c.*, CASE WHEN a.id IS NULL THEN 1 WHEN ${proSql('a')} THEN 1 ELSE 0 END AS account_pro
+       FROM cards c LEFT JOIN accounts a ON a.id = c.account_id WHERE c.slug = ? AND c.is_active = 1`,
+    )
+    .bind(slug.toLowerCase())
+    .first<CardRow>();
 }
 
 export interface StatDelta {

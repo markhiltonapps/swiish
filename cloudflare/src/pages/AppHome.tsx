@@ -1,7 +1,9 @@
 import { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarDays, ExternalLink, LayoutDashboard, LogOut, QrCode, ScanLine, Share2, Smartphone, X } from 'lucide-react';
+import { TRIAL_DAYS } from '../../shared/plans';
 import AuthGate from '../components/AuthGate';
+import { ProBadge } from '../components/Pro';
 import { Avatar, Button, Spinner, inputClass } from '../components/ui';
 import { isIos, isStandalone, useInstallPrompt } from '../lib/install';
 import { useMyCard } from '../lib/myCard';
@@ -18,6 +20,7 @@ export default function AppHome() {
 
 function Hub() {
   const { user, account, manager, appName, logout } = useSession();
+  const pro = Boolean(account?.pro);
   const onAuthError = useCallback((err: unknown) => isAuthError(err) && logout(), [logout]);
   const { cards, card, setSlug } = useMyCard(onAuthError);
 
@@ -115,13 +118,15 @@ function Hub() {
       </section>
 
       <div className="mt-4 space-y-3">
-        {card && card.has_booking === false && <BookingNudge cardId={card.id} slug={card.slug} tile={tile} />}
+        {card && card.has_booking === false && <BookingNudge cardId={card.id} slug={card.slug} tile={tile} pro={pro} />}
         <Link to="/scan" className={tile}>
           <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-violet-100 text-violet-700">
             <ScanLine className="size-6" />
           </span>
           <span>
-            <span className="block font-semibold">Scan a business card</span>
+            <span className="flex items-center gap-2 font-semibold">
+              Scan a business card {!pro && <ProBadge />}
+            </span>
             <span className="block text-sm text-slate-500">Photo → contact or CRM lead</span>
           </span>
         </Link>
@@ -142,7 +147,7 @@ function Hub() {
 }
 
 /** Until the card has a booking link: a one-tap way into the 2-minute setup. */
-function BookingNudge({ cardId, slug, tile }: { cardId: number; slug: string; tile: string }) {
+function BookingNudge({ cardId, slug, tile, pro }: { cardId: number; slug: string; tile: string; pro: boolean }) {
   const key = `app:booking-nudge:${slug}`;
   const [hidden, setHidden] = useState(() => localStorage.getItem(key) === 'hidden');
   if (hidden) return null;
@@ -154,7 +159,9 @@ function BookingNudge({ cardId, slug, tile }: { cardId: number; slug: string; ti
         </span>
         <span>
           <span className="block font-semibold">Let people book a meeting</span>
-          <span className="block text-sm text-slate-500">Free, about 2 minutes. Works with Gmail and Outlook.</span>
+          <span className="block text-sm text-slate-500">
+            {pro ? 'Free, about 2 minutes. Works with Gmail and Outlook.' : `A Pro feature. Try it free for ${TRIAL_DAYS} days.`}
+          </span>
         </span>
       </Link>
       <button
