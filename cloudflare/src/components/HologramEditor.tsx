@@ -29,7 +29,7 @@ export default function HologramEditor({ form, set, audioUrl, audioSeconds, onAu
         {(
           [
             { id: 'classic', label: 'Classic', hint: 'Photo, banner and buttons' },
-            { id: 'hologram', label: 'Hologram', hint: 'Your 3D light portrait, with a voice pitch' },
+            { id: 'hologram', label: 'Hologram', hint: 'Your glowing portrait, with a voice pitch' },
           ] as const
         ).map((o) => (
           <button

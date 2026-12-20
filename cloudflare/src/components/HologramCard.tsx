@@ -4,7 +4,7 @@ import { BRAND } from '../../shared/brand';
 import type { PublicCard } from '../../shared/types';
 import { socialLabel } from '../../shared/social';
 import { displayUrl, telHref } from '../../shared/util';
-import { Hologram, SILHOUETTE_SVG, loadImage, portraitGhost, samplePortrait } from '../lib/hologram';
+import { Hologram, SILHOUETTE_SVG, framePortrait, glowColor, loadImage, samplePortrait } from '../lib/hologram';
 import { PitchPlayer, saveWordIndexes, type PitchState } from '../lib/pitch';
 import AtomMark from './AtomMark';
 import { Bio, Row } from './CardView';
@@ -29,8 +29,9 @@ interface FloatLink {
 
 const CAPTION_WORDS = 7;
 
+/** The glow colour: the card's own choice or its theme colour, lightened if it's too dark to glow. */
 export function holoColor(card: Pick<PublicCard, 'holo_color' | 'theme_color'>): string {
-  return card.holo_color || card.theme_color || '#7cf5c8';
+  return glowColor(card.holo_color || card.theme_color || '#7cf5c8');
 }
 
 /** The particle portrait on its projector disc. Spins when dragged sideways. */
@@ -64,14 +65,19 @@ export function HologramStage({
   useEffect(() => {
     let cancelled = false;
     const cutout = Boolean(card.holo_photo_url);
-    const show = async (url: string, fade: boolean, ghost: boolean) => {
-      const img = await loadImage(url);
-      if (!cancelled) holo.current?.setPoints(samplePortrait(img, fade), ghost ? portraitGhost(img, fade) : null);
+    const outline = async () => {
+      const img = await loadImage(SILHOUETTE_SVG);
+      if (!cancelled) holo.current?.setPoints(samplePortrait(img, false));
     };
-    show(src || SILHOUETTE_SVG, Boolean(src) && !cutout, Boolean(src)).catch(() => {
-      // A photo from another site that can't be read: show the plain outline instead.
-      if (!cancelled) show(SILHOUETTE_SVG, false, false).catch(() => undefined);
-    });
+    if (!src) void outline().catch(() => undefined);
+    else
+      loadImage(src)
+        .then((img) => {
+          if (!cancelled) holo.current?.setPhoto(framePortrait(img, cutout));
+        })
+        // A photo that can't be loaded: show the plain glowing outline instead.
+        .catch(() => (cancelled ? undefined : outline()))
+        .catch(() => undefined);
     return () => {
       cancelled = true;
     };
@@ -184,7 +190,7 @@ export default function HologramCard({ card, preview, track = true, onShareInfo,
             <HologramStage card={card} level={() => player?.level() ?? 0} className="absolute inset-0" />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0"
+              className="pointer-events-none absolute inset-0 opacity-50"
               style={{ background: 'repeating-linear-gradient(to bottom, transparent 0 2px, rgba(0,0,0,.3) 2px 3px)' }}
             />
             {[left, right].map((side, si) => (

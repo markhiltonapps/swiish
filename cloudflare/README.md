@@ -12,7 +12,7 @@ A mobile-first digital business card app (Blinq-style) that runs entirely on Clo
 | **Share My QR** | QR code for the card URL, with a toggle to encode the direct `.vcf` download instead. Copy link / native share / PNG download. |
 | **Share Your Info** | Visitors send their name, phone, email, company and notes back. Saved to D1 and POSTed to the card's CRM webhook (e.g. GoHighLevel). Honeypot + per-IP rate limit. |
 | `/scan` | Paper card scanner (any signed-in person; the lead is theirs). Snap a photo → AI vision OCR (Gemini by default, OpenAI optional) → editable review form → **Download .vcf to Phone** or **Save to Leads & Send to CRM Webhook**. |
-| **Hologram card** | Optional card style: the person's photo as a glowing 3D particle hologram on a projector disc, floating social buttons, and a **Hear my pitch** button that plays their recorded elevator pitch with live captions. See [Hologram card](#hologram-card). |
+| **Hologram card** | Optional card style: the person's photo, cut out and cropped to head and shoulders, glowing on a projector disc, floating social buttons, and a **Hear my pitch** button that plays their recorded elevator pitch with live captions. See [Hologram card](#hologram-card). |
 | `/admin` | Dashboard (email + password login): create/edit/delete cards with live preview and banner colour or image, team and roles, analytics (views, QR scans, contact saves, leads – lifetime and daily), leads list with search/filters, CSV export, webhook settings + test button. |
 
 Analytics: a view is counted once per browser session (by the browser, so link-preview bots don't inflate it). QR codes carry `?src=qr`, so QR scans are counted separately. Every `.vcf` download is counted as a contact save.
@@ -222,8 +222,11 @@ Images are cropped to 3:1 and resized to 1200 px wide in the browser before uplo
   `wrangler.toml` change is needed. It plays from `/api/pitch/:slug` with range requests for Safari.
 - **Analytics**: pitch plays and listens heard to the end show on the Analytics page and on the card tile.
 
-The hologram is a 2D canvas (no WebGL). It halves its particle count on slow phones, stops drawing when
-off-screen, and shows a still image when the phone asks for reduced motion.
+The portrait is drawn on a 2D canvas (no WebGL): the photo in natural colour, cropped to head and shoulders,
+with a glow in the card's colour (dark colours are lightened so they show on black) that swells while the
+pitch plays. It rises out of the disc when the card opens and turns when dragged. Cards without a photo show a
+glowing particle outline instead. Drawing stops when off-screen, and the phone's reduced-motion setting gets
+a still image.
 
 ## Custom domain
 
