@@ -1,10 +1,14 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { Suspense, lazy, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   Unplug,
   BarChart3,
+  CalendarCheck,
+  CalendarDays,
   Check,
+  Mic,
+  Sparkles,
   Contact,
   KeyRound,
   Link2,
@@ -57,6 +61,19 @@ const SAMPLE_CARD: PublicCard = {
   pitch_seconds: 0,
 };
 
+const HologramCard = lazy(() => import('../components/HologramCard'));
+
+/** The hologram sample: a drawn portrait, so no real person's face is on the site. */
+const SAMPLE_HOLO: PublicCard = {
+  ...SAMPLE_CARD,
+  card_style: 'hologram',
+  holo_photo_url: '/brand/sample-portrait.svg',
+  // A moment of silence, only so the sample shows its "Hear my pitch" button (the preview can't be tapped).
+  pitch_audio_url: '/brand/sample-silence.wav',
+  pitch_text: 'Hi, I’m Avery. I help families find the right home.',
+  pitch_seconds: 30,
+};
+
 const TEAM_SIZES = ['Just me', '2–5', '6–20', '21–100', '100+'];
 
 export default function Home() {
@@ -86,6 +103,8 @@ export default function Home() {
       <main id="main">
         <Hero />
         <HowItWorks />
+        <Hologram />
+        <Booking />
         <Sharing />
         <Leads />
         <Crm />
@@ -157,7 +176,8 @@ function IconChip({ children }: { children: ReactNode }) {
 function Nav() {
   const links = [
     ['#how', 'How it works'],
-    ['#sharing', 'Sharing'],
+    ['#hologram', 'Hologram'],
+    ['#booking', 'Booking'],
     ['#crm', 'CRM'],
     ['#wearables', 'Wearables'],
     ['#teams', 'Teams'],
@@ -204,11 +224,13 @@ function Hero() {
         <div>
           <p className="font-display inline-flex max-w-full flex-wrap items-center gap-2 rounded-full border-2 border-[var(--nv-border)] bg-[var(--nv-cream)] px-3 py-1 text-xs font-bold tracking-[0.12em] sm:tracking-[0.2em] text-[var(--nv-orange-ink)] uppercase">
             <span className="size-2.5 rounded-full bg-[var(--nv-orange)]" aria-hidden="true" />
-            Live
-            <span className="hidden text-[var(--nv-retro)] min-[360px]:inline" aria-hidden="true">
+            New
+            <span className="text-[var(--nv-retro)]" aria-hidden="true">
               ·
             </span>
-            <span className="hidden text-[var(--nv-retro)] min-[360px]:inline">Digital business cards</span>
+            <a href="#hologram" className="text-[var(--nv-retro)] underline-offset-4 hover:underline">
+              Hologram cards that talk
+            </a>
           </p>
           <h1 className="font-display mt-6 text-[2.6rem] leading-[1.05] font-bold tracking-[0.01em] uppercase sm:text-6xl">
             One scan.
@@ -228,7 +250,7 @@ function Hero() {
             </a>
           </div>
           <ul className="mt-8 grid gap-x-6 gap-y-2 text-[15px] sm:grid-cols-2">
-            {['Works on iPhone and Android', 'Nothing for them to install', 'Connects to your CRM', 'Cards for your whole team'].map((t) => (
+            {['Works on iPhone and Android', 'Nothing for them to install', 'Book meetings from your card', 'Connects to your CRM'].map((t) => (
               <li key={t} className="flex items-center gap-2">
                 <Check className="size-4 shrink-0 text-[var(--nv-teal-ink)]" aria-hidden="true" strokeWidth={3} /> {t}
               </li>
@@ -299,6 +321,157 @@ function HowItWorks() {
         </ol>
       </div>
     </section>
+  );
+}
+
+/** A phone frame. Its screen is drawn at `scale` so a full-size card fits. */
+function Phone({ children, label, scale = 0.75 }: { children: ReactNode; label: string; scale?: number }) {
+  return (
+    <figure className="relative mx-auto w-full max-w-[340px]">
+      <div aria-hidden="true" className="nv-starburst absolute -top-14 -left-10 size-64" />
+      <div className="relative z-10 mx-auto w-[280px] rounded-[2.6rem] border-[9px] border-[var(--nv-bezel)] bg-[var(--nv-bezel)] shadow-[8px_8px_0_rgba(128,76,55,0.2)]">
+        <div aria-hidden="true" className="absolute top-2 left-1/2 z-20 h-4 w-20 -translate-x-1/2 rounded-full bg-[var(--nv-bezel)]" />
+        <div className="relative h-[540px] overflow-hidden rounded-[2rem] bg-[#05070a]" inert>
+          <div className="absolute top-0 left-0 origin-top-left" style={{ width: `${100 / scale}%`, height: `${100 / scale}%`, transform: `scale(${scale})` }}>
+            {children}
+          </div>
+        </div>
+      </div>
+      <figcaption className="font-display mt-5 text-center text-xs font-bold tracking-[0.18em] text-balance text-[var(--nv-retro)] uppercase">
+        {label}
+      </figcaption>
+    </figure>
+  );
+}
+
+function Hologram() {
+  const points = [
+    { icon: Sparkles, text: 'Your photo, cut out automatically and lit up in your colours. It rises off the screen when your card opens.' },
+    { icon: Mic, text: 'Record a 30-second pitch with the built-in teleprompter. AI helps you tighten the words first.' },
+    { icon: Contact, text: 'Captions play along, so it works with the sound off. The Save contact button lights up when your pitch asks them to save your details.' },
+    { icon: BarChart3, text: 'See how many people played your pitch, and how many listened to the end.' },
+  ];
+  return (
+    <section id="hologram" className="nv-paper py-20">
+      <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-[1fr_1.1fr]">
+        <div className="lg:order-2">
+          <SectionHead
+            eyebrow="Hologram card"
+            title="Leave them talking about you."
+            lede={
+              <>
+                Switch your card to a glowing hologram of you that gives your elevator pitch. It’s the card people show their friends.
+              </>
+            }
+          />
+          <ul className="mt-8 space-y-4">
+            {points.map((p) => (
+              <li key={p.text} className="flex gap-4">
+                <IconChip>
+                  <p.icon className="size-5" aria-hidden="true" />
+                </IconChip>
+                <span className="pt-1 text-lg leading-snug">{p.text}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-6 text-[15px] text-[var(--nv-retro)]">Prefer the classic look? Keep it. You can switch any time.</p>
+        </div>
+        <div className="lg:order-1">
+          <Phone label="Sample hologram card">
+            <Suspense fallback={<div className="h-[720px] bg-[#05070a]" />}>
+              <HologramCard card={SAMPLE_HOLO} preview />
+            </Suspense>
+          </Phone>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Booking() {
+  const points = [
+    { icon: CalendarDays, text: 'A Book a meeting button opens your calendar right on your card. Nobody leaves the page.' },
+    { icon: CalendarCheck, text: 'Works with Google Calendar and Outlook. It only offers times you’re free and sends you both the invite.' },
+    { icon: Check, text: 'Use Cal.com, Calendly, Google appointment schedules or Neato Ventures calendars. No booking page yet? We walk you through a free one in about 2 minutes.' },
+    { icon: BarChart3, text: 'See how many people opened your calendar.' },
+  ];
+  return (
+    <section id="booking" className="nv-plate py-20">
+      <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-[1.1fr_1fr]">
+        <div>
+          <SectionHead eyebrow="Booking" title="Book the meeting before they walk away." />
+          <ul className="mt-8 space-y-4">
+            {points.map((p) => (
+              <li key={p.text} className="flex gap-4">
+                <IconChip>
+                  <p.icon className="size-5" aria-hidden="true" />
+                </IconChip>
+                <span className="pt-1 text-lg leading-snug">{p.text}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <Phone label="Booking, right on the card" scale={1}>
+          <BookingMock />
+        </Phone>
+      </div>
+    </section>
+  );
+}
+
+/** An illustration of the booking sheet over a card (not any real calendar service's screen). */
+function BookingMock() {
+  const days = [
+    ['Mon', '14'],
+    ['Tue', '15'],
+    ['Wed', '16'],
+    ['Thu', '17'],
+    ['Fri', '18'],
+  ];
+  const times = ['9:00 am', '10:30 am', '1:00 pm', '3:30 pm'];
+  return (
+    <div className="relative h-full bg-slate-100 font-sans">
+      <div className="h-28 bg-[linear-gradient(135deg,#45c4c2,#2a7f7d)]" />
+      <div className="px-5">
+        <div className="-mt-10 size-20 rounded-full border-4 border-white bg-[#cfe9e7]" />
+        <p className="mt-2 text-lg font-bold text-slate-900">Avery Lane</p>
+        <p className="text-sm text-slate-500">Sales Director · Lane &amp; Co. Realty</p>
+      </div>
+      <div className="absolute inset-0 bg-black/45" />
+      <div className="absolute inset-x-0 bottom-0 h-[74%] rounded-t-3xl bg-white text-slate-900 shadow-2xl">
+        <div className="flex items-center border-b border-slate-200 px-5 py-3">
+          <p className="flex-1 text-sm font-semibold">Book a meeting with Avery</p>
+          <span className="text-lg leading-none text-slate-400">×</span>
+        </div>
+        <div className="px-5 pt-4">
+          <p className="text-xs font-semibold text-slate-500">30 min · Video call</p>
+          <div className="mt-3 grid grid-cols-5 gap-1.5">
+            {days.map(([d, n], i) => (
+              <div
+                key={d}
+                className={`rounded-xl py-2 text-center ${i === 2 ? 'bg-[#2a7f7d] text-white' : 'bg-slate-100 text-slate-700'}`}
+              >
+                <p className="text-[10px] font-semibold uppercase">{d}</p>
+                <p className="text-sm font-bold">{n}</p>
+              </div>
+            ))}
+          </div>
+          <div className="mt-4 space-y-2">
+            {times.map((t, i) => (
+              <div
+                key={t}
+                className={`rounded-xl border py-2 text-center text-sm font-semibold ${
+                  i === 1 ? 'border-[#2a7f7d] bg-[#e4f5f3] text-[#1f5f5d]' : 'border-slate-200 text-slate-700'
+                }`}
+              >
+                {t}
+              </div>
+            ))}
+          </div>
+          <div className="mt-4 rounded-xl bg-slate-900 py-2.5 text-center text-sm font-semibold text-white">Confirm Wed 16 · 10:30 am</div>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -669,6 +842,14 @@ const FAQ = [
   {
     q: 'Does the badge need charging?',
     a: 'No. It has no battery at all. The e-paper screen keeps its picture with no power, and your phone powers it for a moment when you tap to update it.',
+  },
+  {
+    q: 'How does booking know when I’m busy?',
+    a: 'Your card shows your booking page from Cal.com, Calendly, Google or Neato Ventures. You connect your Google or Outlook calendar there once, and it only offers times you’re free. New meetings go straight onto your calendar.',
+  },
+  {
+    q: 'What do I need for a hologram card?',
+    a: 'Just a photo of yourself. The background is removed for you on your phone. Add a voice pitch whenever you like: read it off the built-in teleprompter or upload a voice memo.',
   },
   { q: 'Are my leads private?', a: 'Yes. Each company’s cards and leads are kept separate, and people only see what their role allows.' },
 ];

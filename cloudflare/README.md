@@ -202,6 +202,10 @@ tags. The product name, site address and "Book a demo" link live in `shared/bran
 "Powered by" link to the site. The site's **Get started** form (`/api/contact`) saves each inquiry as a lead for the app
 owner, tagged `website`, and sends it to that company's CRM webhook.
 
+The **Hologram** section runs the real hologram card on a drawn sample portrait (`public/brand/sample-portrait.svg`,
+so no real person's face is used) with a moment of silence as its pitch so the button shows. The **Booking** section's
+calendar is an illustration, not a screenshot of any booking service.
+
 ## Card banner
 
 **Edit card → Banner** sets the strip behind the profile photo: *Match theme* (the default), any colour, or an uploaded image.
