@@ -63,11 +63,11 @@ const SAMPLE_CARD: PublicCard = {
 
 const HologramCard = lazy(() => import('../components/HologramCard'));
 
-/** The hologram sample: a drawn portrait, so no real person's face is on the site. */
+/** The hologram sample: an AI-generated portrait of nobody real, cut out like a member's photo would be. */
 const SAMPLE_HOLO: PublicCard = {
   ...SAMPLE_CARD,
   card_style: 'hologram',
-  holo_photo_url: '/brand/sample-portrait.svg',
+  holo_photo_url: '/brand/sample-portrait.webp',
   // A moment of silence, only so the sample shows its "Hear my pitch" button (the preview can't be tapped).
   pitch_audio_url: '/brand/sample-silence.wav',
   pitch_text: 'Hi, I’m Avery. I help families find the right home.',
