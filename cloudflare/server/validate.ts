@@ -6,6 +6,7 @@ import { HttpError } from './http';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_PHOTO_CHARS = 900_000; // ~650 KB image; the admin UI resizes to ~40 KB
+export const MAX_PITCH_CHARS = 1500;
 
 export function str(value: unknown, max: number): string {
   if (value === null || value === undefined) return '';
@@ -76,6 +77,13 @@ function image(value: unknown, field = 'Photo'): string {
   return u;
 }
 
+/** The hologram's cut-out portrait: an uploaded image only (it must keep its transparency). */
+function cutout(value: unknown): string {
+  const v = image(value, 'Hologram portrait');
+  if (v && !v.startsWith('data:image/png') && !v.startsWith('data:image/webp')) throw new HttpError(400, 'Hologram portrait must be a PNG or WebP image');
+  return v;
+}
+
 function hexColor(value: unknown, fallback: string): string {
   const c = str(value, 7).toLowerCase();
   return /^#[0-9a-f]{6}$/.test(c) ? c : fallback;
@@ -121,6 +129,10 @@ export function sanitizeCard(body: Record<string, unknown>): CardInput {
     cover: typeof body.cover === 'string' && isBannerPreset(body.cover) ? body.cover : image(body.cover, 'Banner image'),
     webhook_url: url(body.webhook_url, 'Webhook URL'),
     is_active: body.is_active === undefined ? true : Boolean(body.is_active),
+    card_style: body.card_style === 'hologram' ? 'hologram' : 'classic',
+    holo_color: hexColor(body.holo_color, ''),
+    holo_photo: cutout(body.holo_photo),
+    pitch_text: multiline(body.pitch_text, MAX_PITCH_CHARS),
   };
 }
 

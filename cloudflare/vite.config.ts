@@ -1,6 +1,9 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import type { Plugin } from 'vite';
 import { BRAND } from './shared/brand.ts';
 
 // Cloudflare also serves the site at <project>.pages.dev. Send people from there to the real address,
@@ -16,10 +19,31 @@ const toCanonicalHost = {
   },
 };
 
+// The hologram editor cuts the person out of a photo with MediaPipe, which loads its Wasm engine
+// from /mediapipe/. Ship those two files with the site (built and in dev) instead of using a CDN.
+const MEDIAPIPE_FILES = ['vision_wasm_internal.js', 'vision_wasm_internal.wasm'];
+const mediapipeDir = fileURLToPath(new URL('./node_modules/@mediapipe/tasks-vision/wasm/', import.meta.url));
+const mediapipeWasm: Plugin = {
+  name: 'mediapipe-wasm',
+  configureServer(server) {
+    server.middlewares.use((req, res, next) => {
+      const name = req.url?.match(/^\/mediapipe\/([\w.]+)$/)?.[1];
+      if (!name || !MEDIAPIPE_FILES.includes(name)) return next();
+      res.setHeader('Content-Type', name.endsWith('.wasm') ? 'application/wasm' : 'text/javascript');
+      res.end(readFileSync(mediapipeDir + name));
+    });
+  },
+  generateBundle() {
+    for (const name of MEDIAPIPE_FILES) {
+      this.emitFile({ type: 'asset', fileName: `mediapipe/${name}`, source: readFileSync(mediapipeDir + name) });
+    }
+  },
+};
+
 // In `npm run dev`, Vite serves the React app with HMR on :5173 and forwards
 // API calls to `wrangler pages dev` (Pages Functions + local D1) on :8788.
 export default defineConfig({
-  plugins: [toCanonicalHost, react(), tailwindcss()],
+  plugins: [toCanonicalHost, mediapipeWasm, react(), tailwindcss()],
   // Tailwind runs through its Vite plugin, so no PostCSS is needed. An inline (empty) config also
   // stops Vite from picking up the parent Swiish app's postcss.config.js.
   css: { postcss: {} },

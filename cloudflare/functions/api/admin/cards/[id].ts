@@ -25,7 +25,7 @@ export const onRequestPut = handle(async (ctx) => {
   const scope = cardScope(user);
   const current = await loadCard(ctx.env.DB, id, scope);
   if (!current) throw new HttpError(404, 'Card not found');
-  const body = await readJson<Record<string, unknown>>(ctx.request, 2 * 1024 * 1024);
+  const body = await readJson<Record<string, unknown>>(ctx.request, 3 * 1024 * 1024);
   const input = sanitizeCard(body);
   const ownerId =
     body.owner_user_id === undefined ? current.owner_user_id ?? user.id : await resolveCardOwner(ctx.env.DB, user, body.owner_user_id);
@@ -34,7 +34,8 @@ export const onRequestPut = handle(async (ctx) => {
   await ctx.env.DB.prepare(
     `UPDATE cards SET slug = ?, name = ?, title = ?, company = ?, bio = ?, phone = ?, email = ?, website = ?,
        booking_url = ?, address = ?, photo = ?, socials = ?, theme_color = ?, theme_mode = ?, banner_color = ?, cover = ?,
-       webhook_url = ?, is_active = ?, owner_user_id = ?, updated_at = datetime('now')
+       webhook_url = ?, is_active = ?, owner_user_id = ?, card_style = ?, holo_color = ?, holo_photo = ?, pitch_text = ?,
+       updated_at = datetime('now')
      WHERE id = ?`,
   )
     .bind(
@@ -57,6 +58,10 @@ export const onRequestPut = handle(async (ctx) => {
       input.webhook_url,
       input.is_active ? 1 : 0,
       ownerId,
+      input.card_style,
+      input.holo_color || null,
+      input.holo_photo || null,
+      input.pitch_text || null,
       id,
     )
     .run();
@@ -77,6 +82,7 @@ export const onRequestDelete = handle(async (ctx) => {
   await ctx.env.DB.batch([
     ctx.env.DB.prepare('UPDATE leads SET card_id = NULL WHERE card_id = ?').bind(id),
     ctx.env.DB.prepare('DELETE FROM daily_stats WHERE card_id = ?').bind(id),
+    ctx.env.DB.prepare('DELETE FROM card_media WHERE card_id = ?').bind(id),
     ctx.env.DB.prepare('DELETE FROM cards WHERE id = ?').bind(id),
   ]);
   return json({ ok: true });

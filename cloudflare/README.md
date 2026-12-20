@@ -12,6 +12,7 @@ A mobile-first digital business card app (Blinq-style) that runs entirely on Clo
 | **Share My QR** | QR code for the card URL, with a toggle to encode the direct `.vcf` download instead. Copy link / native share / PNG download. |
 | **Share Your Info** | Visitors send their name, phone, email, company and notes back. Saved to D1 and POSTed to the card's CRM webhook (e.g. GoHighLevel). Honeypot + per-IP rate limit. |
 | `/scan` | Paper card scanner (any signed-in person; the lead is theirs). Snap a photo → AI vision OCR (Gemini by default, OpenAI optional) → editable review form → **Download .vcf to Phone** or **Save to Leads & Send to CRM Webhook**. |
+| **Hologram card** | Optional card style: the person's photo as a glowing 3D particle hologram on a projector disc, floating social buttons, and a **Hear my pitch** button that plays their recorded elevator pitch with live captions. See [Hologram card](#hologram-card). |
 | `/admin` | Dashboard (email + password login): create/edit/delete cards with live preview and banner colour or image, team and roles, analytics (views, QR scans, contact saves, leads – lifetime and daily), leads list with search/filters, CSV export, webhook settings + test button. |
 
 Analytics: a view is counted once per browser session (by the browser, so link-preview bots don't inflate it). QR codes carry `?src=qr`, so QR scans are counted separately. Every `.vcf` download is counted as a contact save.
@@ -205,6 +206,24 @@ owner, tagged `website`, and sends it to that company's CRM webhook.
 
 **Edit card → Banner** sets the strip behind the profile photo: *Match theme* (the default), any colour, or an uploaded image.
 Images are cropped to 3:1 and resized to 1200 px wide in the browser before upload.
+
+## Hologram card
+
+**Edit card → Card style → Hologram** switches a card to the hologram design. Classic stays the default.
+
+- **Photo**: the profile photo has its background removed in the browser with MediaPipe's selfie segmenter
+  (Apache 2.0). Its Wasm engine is copied to `dist/mediapipe/` at build time (see `vite.config.ts`) and the model
+  is in `public/models/`. Nothing is sent to a server; if no person is found, the photo is shown with soft edges.
+- **Glow colour**: matches the theme colour, or pick one.
+- **Elevator pitch**: a rough draft becomes three short spoken versions with **Polish with AI** (15, 30 or 45
+  seconds), using the same Gemini or OpenAI key as the card scanner. The text is also shown as captions.
+- **Voice**: record with the built-in teleprompter or upload a voice memo. Either way the browser turns it into a
+  16 kHz mono WAV (up to 55 seconds, under 2 MB) stored in D1 (`card_media`), so no extra storage service or
+  `wrangler.toml` change is needed. It plays from `/api/pitch/:slug` with range requests for Safari.
+- **Analytics**: pitch plays and listens heard to the end show on the Analytics page and on the card tile.
+
+The hologram is a 2D canvas (no WebGL). It halves its particle count on slow phones, stops drawing when
+off-screen, and shows a still image when the phone asks for reduced motion.
 
 ## Custom domain
 

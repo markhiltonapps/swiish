@@ -32,7 +32,20 @@ function client() {
     }
     return { status: res.status, data, headers: res.headers };
   };
+  /** A request with a raw body (audio uploads), keeping the same cookie. */
+  const raw = async (method, path, headers = {}, body) => {
+    const res = await fetch(BASE + path, { method, headers: { ...headers, ...(cookie ? { Cookie: cookie } : {}), Origin: BASE }, body });
+    const buf = new Uint8Array(await res.arrayBuffer());
+    let data = null;
+    try {
+      data = JSON.parse(new TextDecoder().decode(buf));
+    } catch {
+      data = buf;
+    }
+    return { status: res.status, data, headers: res.headers, bytes: buf.length };
+  };
   return {
+    raw,
     get: (p) => call('GET', p),
     post: (p, b) => call('POST', p, b ?? {}),
     put: (p, b) => call('PUT', p, b ?? {}),
@@ -225,6 +238,97 @@ await step('a second company is fully separate', async () => {
   const r = await oscar.post('/api/admin/cards', { ...card('oscar', 'Oscar'), owner_user_id: miaId });
   assert.equal(r.status, 400, 'cannot assign a card to someone in another company');
 });
+/** A short silent 16 kHz mono WAV, like the editor makes. */
+function wav(seconds) {
+  const n = Math.round(16000 * seconds);
+  const b = Buffer.alloc(44 + n * 2);
+  b.write('RIFF', 0);
+  b.writeUInt32LE(36 + n * 2, 4);
+  b.write('WAVEfmt ', 8);
+  b.writeUInt32LE(16, 16);
+  b.writeUInt16LE(1, 20);
+  b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(16000, 24);
+  b.writeUInt32LE(32000, 28);
+  b.writeUInt16LE(2, 32);
+  b.writeUInt16LE(16, 34);
+  b.write('data', 36);
+  b.writeUInt32LE(n * 2, 40);
+  return b;
+}
+const WAV = { 'Content-Type': 'audio/wav', 'X-Pitch-Seconds': '2' };
+
+await step('only the card’s own people can upload or remove its pitch recording', async () => {
+  const path = `/api/admin/cards/${miaCardId}/pitch`;
+  assert.equal((await anon.raw('PUT', path, WAV, wav(2))).status, 401);
+  assert.equal((await oscar.raw('PUT', path, WAV, wav(2))).status, 404, 'another company cannot upload');
+  assert.equal((await oscar.raw('DELETE', path)).status, 404, 'another company cannot remove it');
+  assert.equal((await mia.raw('PUT', path, { ...WAV, 'Content-Type': 'audio/mpeg' }, wav(2))).status, 415);
+  assert.equal((await mia.raw('PUT', path, WAV, Buffer.from('not really a wav file at all, just some text here....'))).status, 400);
+  assert.equal((await mia.raw('PUT', path, { 'Content-Type': 'audio/wav' }, wav(2))).status, 400, 'needs its length');
+  assert.equal((await mia.raw('PUT', path, WAV, wav(62))).status, 413, 'too long for the database');
+  const r = await mia.raw('PUT', path, WAV, wav(2));
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  assert.match(r.data.card.pitch_audio_url, /^\/api\/pitch\/mia\?v=/);
+  assert.equal(r.data.card.pitch_seconds, 2);
+});
+await step('the pitch recording plays publicly, in parts for Safari', async () => {
+  const pub = (await anon.get('/api/cards/mia')).data;
+  const full = await anon.raw('GET', pub.pitch_audio_url);
+  assert.equal(full.status, 200);
+  assert.equal(full.headers.get('content-type'), 'audio/wav');
+  assert.equal(full.bytes, 44 + 64000);
+  const part = await anon.raw('GET', pub.pitch_audio_url, { Range: 'bytes=0-9' });
+  assert.equal(part.status, 206);
+  assert.equal(part.bytes, 10);
+  assert.equal(part.headers.get('content-range'), `bytes 0-9/${44 + 64000}`);
+  assert.equal((await anon.raw('GET', pub.pitch_audio_url, { Range: 'bytes=999999-' })).status, 416);
+  assert.equal((await anon.raw('GET', '/api/pitch/legacy')).status, 404, 'cards without a recording have none');
+});
+await step('hologram style, cutout photo and pitch text are saved and shown', async () => {
+  const full = (await mia.get(`/api/admin/cards/${miaCardId}`)).data.card;
+  const jpeg = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
+  assert.equal((await mia.put(`/api/admin/cards/${miaCardId}`, { ...full, card_style: 'hologram', holo_photo: jpeg })).status, 400, 'cutouts must keep transparency');
+  const r = await mia.put(`/api/admin/cards/${miaCardId}`, { ...full, card_style: 'hologram', holo_color: '#5ee7ff', holo_photo: PNG, pitch_text: 'Hi, I help teams hire. Save my contact.' });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  const pub = (await anon.get('/api/cards/mia')).data;
+  assert.equal(pub.card_style, 'hologram');
+  assert.equal(pub.holo_color, '#5ee7ff');
+  assert.equal(pub.pitch_text, 'Hi, I help teams hire. Save my contact.');
+  assert.ok(!('holo_photo' in pub), 'the public card links to the image instead of carrying it');
+  const img = await anon.raw('GET', pub.holo_photo_url);
+  assert.equal(img.status, 200);
+  assert.equal(img.headers.get('content-type'), 'image/png');
+  assert.equal((await mia.get('/api/admin/cards')).data.cards.find((c) => c.slug === 'mia').holo_photo, '', 'the card list stays small');
+  assert.equal((await mia.put(`/api/admin/cards/${miaCardId}`, { ...full, card_style: 'sparkly' })).status, 200);
+  assert.equal((await anon.get('/api/cards/mia')).data.card_style, 'classic', 'unknown styles fall back to classic');
+  await mia.put(`/api/admin/cards/${miaCardId}`, { ...full, card_style: 'hologram', holo_photo: PNG, pitch_text: 'Hi.' });
+});
+await step('pitch plays and listens are counted', async () => {
+  const before = (await mia.get(`/api/admin/cards/${miaCardId}`)).data.card;
+  for (const event of ['pitch', 'pitch', 'pitch_done']) assert.ok((await anon.post('/api/track', { slug: 'mia', event })).status < 300);
+  const c = (await mia.get(`/api/admin/cards/${miaCardId}`)).data.card;
+  assert.equal(c.pitch_plays, before.pitch_plays + 2);
+  assert.equal(c.pitch_completes, before.pitch_completes + 1);
+  assert.equal(c.view_count, before.view_count, 'plays are not views');
+  const a = (await mia.get(`/api/admin/analytics?days=1&card_id=${miaCardId}`)).data;
+  assert.equal(a.totals.pitch_plays, 2);
+  assert.equal(a.totals.pitch_completes, 1);
+  assert.equal((await oscar.get(`/api/admin/analytics?days=1&card_id=${miaCardId}`)).data.totals.pitch_plays, 0, 'another company sees nothing');
+});
+await step('"Polish with AI" needs a login', async () => {
+  assert.equal((await anon.post('/api/admin/pitch/polish', { draft: 'I help teams hire great people.', seconds: 30 })).status, 401);
+  const r = await mia.post('/api/admin/pitch/polish', { draft: 'short', seconds: 30 });
+  assert.equal(r.status, 400);
+});
+await step('removing the recording takes it offline', async () => {
+  const r = await mia.raw('DELETE', `/api/admin/cards/${miaCardId}/pitch`);
+  assert.equal(r.status, 200);
+  assert.equal(r.data.card.pitch_audio_url, '');
+  assert.equal((await anon.raw('GET', '/api/pitch/mia')).status, 404);
+  assert.equal((await anon.get('/api/cards/mia')).data.pitch_audio_url, '');
+});
+
 await step('admins manage members but not the owner', async () => {
   await owner.put(`/api/admin/team/${miaId}`, { role: 'admin' });
   // A role change signs the person out.

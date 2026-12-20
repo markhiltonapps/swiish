@@ -13,6 +13,8 @@ const METRICS: { key: keyof Omit<DailyStat, 'day'>; label: string }[] = [
   { key: 'scans', label: 'QR scans' },
   { key: 'vcards', label: 'Contact saves' },
   { key: 'leads', label: 'Leads' },
+  { key: 'pitch_plays', label: 'Pitch plays' },
+  { key: 'pitch_completes', label: 'Heard to the end' },
 ];
 
 export default function AnalyticsPage() {
@@ -35,7 +37,7 @@ export default function AnalyticsPage() {
       .catch((err) => setError(errorMessage(err)));
   }, [cardId, days]);
 
-  const active = data?.daily.filter((d) => d.views || d.scans || d.vcards || d.leads).reverse() ?? [];
+  const active = data?.daily.filter((d) => METRICS.some((m) => d[m.key])).reverse() ?? [];
 
   return (
     <div className="space-y-5">
@@ -88,7 +90,7 @@ export default function AnalyticsPage() {
               </tr>
               {active.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
+                  <td colSpan={METRICS.length + 1} className="px-4 py-8 text-center text-slate-500">
                     No activity in this period yet.
                   </td>
                 </tr>

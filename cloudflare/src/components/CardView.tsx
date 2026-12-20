@@ -153,7 +153,7 @@ export default function CardView({ card, preview, onShareInfo, onShowQr }: Props
   );
 }
 
-function Row({
+export function Row({
   href,
   icon,
   label,
@@ -207,7 +207,7 @@ function Inline({ text }: { text: string }) {
 }
 
 /** The About text, with bullets, bold terms and paragraphs (see shared/bio.ts). */
-function Bio({ text }: { text: string }) {
+export function Bio({ text }: { text: string }) {
   return (
     <div className="space-y-3 text-[15px] leading-relaxed">
       {parseBio(text).map((block, i) =>

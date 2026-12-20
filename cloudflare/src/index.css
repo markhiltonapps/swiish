@@ -98,3 +98,12 @@ body {
 html:has(.nv) { scroll-padding-top: 6rem; }
 .nv .nv-input { border-color: #8f7d75; }
 .nv footer :focus-visible { outline-color: var(--nv-cream); }
+
+/* Hologram card: floating link buttons rise into place, then bob gently. */
+@keyframes holo-rise { from { opacity: 0; transform: translateY(14px) scale(.85); } to { opacity: 1; transform: none; } }
+@keyframes holo-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+.holo-rise { animation: holo-rise .6s cubic-bezier(.2, .8, .3, 1.2) both; }
+.holo-bob { animation: holo-bob 4.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .holo-rise, .holo-bob { animation: none; }
+}

@@ -16,6 +16,7 @@
     "test:isolation": "node tests/isolation.test.mjs"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "^1.5.0",
     "lucide-react": "^1.88.0",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",

@@ -49,6 +49,12 @@ const SAMPLE_CARD: PublicCard = {
   theme_mode: 'light',
   banner_color: '',
   cover_url: '/brand/skyline-banner.webp',
+  card_style: 'classic',
+  holo_color: '',
+  holo_photo_url: '',
+  pitch_text: '',
+  pitch_audio_url: '',
+  pitch_seconds: 0,
 };
 
 const TEAM_SIZES = ['Just me', '2–5', '6–20', '21–100', '100+'];

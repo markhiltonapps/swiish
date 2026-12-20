@@ -10,6 +10,7 @@ import { api } from '../lib/api';
 import NotFound from './NotFound';
 
 const QrModal = lazy(() => import('../components/QrModal'));
+const HologramCard = lazy(() => import('../components/HologramCard'));
 
 declare global {
   interface Window {
@@ -70,7 +71,13 @@ export default function PublicCardPage() {
           <ChevronLeft className="size-4" /> Back to app
         </Link>
       )}
-      <CardView card={card} onShareInfo={() => setShareOpen(true)} onShowQr={() => setQrOpen(true)} />
+      {card.card_style === 'hologram' ? (
+        <Suspense fallback={<div className="min-h-full bg-[#05070a]" />}>
+          <HologramCard card={card} track={!fromApp} onShareInfo={() => setShareOpen(true)} onShowQr={() => setQrOpen(true)} />
+        </Suspense>
+      ) : (
+        <CardView card={card} onShareInfo={() => setShareOpen(true)} onShowQr={() => setQrOpen(true)} />
+      )}
       <ExchangeModal
         open={shareOpen}
         onClose={() => setShareOpen(false)}

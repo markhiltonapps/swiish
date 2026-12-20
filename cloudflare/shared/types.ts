@@ -4,6 +4,8 @@ export type ThemeMode = 'light' | 'dark';
 /** owner: runs the account; admin: manages people, sees everyone's contacts; member: only their own. */
 export type Role = 'owner' | 'admin' | 'member';
 export type LeadSource = 'exchange' | 'scan';
+/** classic: the profile card; hologram: a glowing particle portrait with a recorded pitch. */
+export type CardStyle = 'classic' | 'hologram';
 
 export interface SocialLink {
   type: string; // one of SOCIAL_TYPES keys
@@ -32,6 +34,16 @@ export interface PublicCard {
   banner_color: string;
   /** Banner image; '' shows the colour. */
   cover_url: string;
+  card_style: CardStyle;
+  /** Hologram glow colour; '' follows theme_color. */
+  holo_color: string;
+  /** Cut-out portrait for the hologram; '' uses photo_url. */
+  holo_photo_url: string;
+  /** Words of the elevator pitch, shown as captions. */
+  pitch_text: string;
+  /** The recorded pitch; '' when there is none. */
+  pitch_audio_url: string;
+  pitch_seconds: number;
 }
 
 /** Editable card fields (admin create/update payload). */
@@ -54,6 +66,10 @@ export interface CardInput {
   cover: string; // banner image: data: URL, https URL or ''
   webhook_url: string;
   is_active: boolean;
+  card_style: CardStyle;
+  holo_color: string; // '#rrggbb' or '' to follow theme_color
+  holo_photo: string; // cut-out portrait: data: URL or ''
+  pitch_text: string;
 }
 
 export interface AdminCard extends CardInput {
@@ -62,6 +78,11 @@ export interface AdminCard extends CardInput {
   owner_name: string | null;
   photo_url: string;
   cover_url: string;
+  holo_photo_url: string;
+  pitch_audio_url: string;
+  pitch_seconds: number;
+  pitch_plays: number;
+  pitch_completes: number;
   view_count: number;
   scan_count: number;
   vcard_count: number;
@@ -100,6 +121,8 @@ export interface DailyStat {
   scans: number;
   vcards: number;
   leads: number;
+  pitch_plays: number;
+  pitch_completes: number;
 }
 
 export interface Settings {

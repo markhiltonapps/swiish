@@ -1,16 +1,30 @@
 import { BANNER_PRESETS, bannerPath, isBannerPreset } from '../../../shared/banners';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Check, ChevronLeft, Eye, ImagePlus, Plus, Trash2, X } from 'lucide-react';
 import type { AdminCard, CardInput, PublicCard } from '../../../shared/types';
 import { MAX_SOCIAL_LABEL, SOCIAL_TYPES, socialLabel } from '../../../shared/social';
 import { slugify } from '../../../shared/util';
 import CardView from '../../components/CardView';
+import type { PitchAudio } from '../../lib/recorder';
 import { Alert, Avatar, Button, Field, Modal, Spinner, TextArea, TextInput, cx, inputClass } from '../../components/ui';
 import { api, errorMessage } from '../../lib/api';
 import { useSession } from '../../lib/session';
 import { useTeam } from '../../lib/team';
 import { fitBanner, resizeImage } from '../../lib/image';
+
+// The hologram parts (renderer, background cutout, recorder) load only when someone uses them.
+const HologramEditor = lazy(() => import('../../components/HologramEditor'));
+const HologramCard = lazy(() => import('../../components/HologramCard'));
+
+type AudioChange = { kind: 'new'; audio: PitchAudio } | { kind: 'remove' } | null;
+interface SavedPitch {
+  url: string;
+  seconds: number;
+  plays: number;
+  completes: number;
+}
+const NO_PITCH: SavedPitch = { url: '', seconds: 0, plays: 0, completes: 0 };
 
 const PRESET_COLORS = ['#2563eb', '#0f172a', '#7c3aed', '#db2777', '#dc2626', '#ea580c', '#ca8a04', '#16a34a', '#0d9488', '#0891b2'];
 
@@ -33,6 +47,10 @@ const BLANK: CardInput = {
   cover: '',
   webhook_url: '',
   is_active: true,
+  card_style: 'classic',
+  holo_color: '',
+  holo_photo: '',
+  pitch_text: '',
 };
 
 export default function CardEditor() {
@@ -47,6 +65,8 @@ export default function CardEditor() {
   const [notice, setNotice] = useState('');
   const [previewOpen, setPreviewOpen] = useState(false);
   const [testing, setTesting] = useState(false);
+  const [savedPitch, setSavedPitch] = useState<SavedPitch>(NO_PITCH);
+  const [audioChange, setAudioChange] = useState<AudioChange>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const coverInput = useRef<HTMLInputElement>(null);
   const { user, manager } = useSession();
@@ -74,9 +94,15 @@ export default function CardEditor() {
           lead_count: _l,
           created_at: _c,
           updated_at: _u,
+          holo_photo_url: _hp,
+          pitch_audio_url,
+          pitch_seconds,
+          pitch_plays,
+          pitch_completes,
           ...input
         } = card;
         setForm(input);
+        setSavedPitch({ url: pitch_audio_url, seconds: pitch_seconds, plays: pitch_plays, completes: pitch_completes });
         setOwnerId(owner_user_id);
         setLoaded(true);
       })
@@ -144,10 +170,12 @@ export default function CardEditor() {
       };
       if (isNew) {
         const { card } = await api<{ card: AdminCard }>('/api/admin/cards', { body });
+        await saveAudio(card.id);
         navigate(`/admin/cards/${card.id}`, { replace: true });
         setNotice('Card created.');
       } else {
         await api(`/api/admin/cards/${id}`, { method: 'PUT', body });
+        await saveAudio(Number(id));
         setNotice('Saved.');
       }
     } catch (err) {
@@ -156,6 +184,24 @@ export default function CardEditor() {
       setSaving(false);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
+  };
+
+  // The recording goes up on its own, as raw audio, after the card itself is saved.
+  const saveAudio = async (cardId: number) => {
+    if (!audioChange) return;
+    const res =
+      audioChange.kind === 'new'
+        ? await fetch(`/api/admin/cards/${cardId}/pitch`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'audio/wav', 'X-Pitch-Seconds': String(audioChange.audio.seconds) },
+            body: audioChange.audio.blob,
+          })
+        : await fetch(`/api/admin/cards/${cardId}/pitch`, { method: 'DELETE' });
+    const data = (await res.json().catch(() => ({}))) as { card?: AdminCard; error?: string };
+    if (!res.ok) throw new Error(`Card saved, but the recording wasn't: ${data.error || `error ${res.status}`}`);
+    const c = data.card;
+    setSavedPitch((p) => (c ? { url: c.pitch_audio_url, seconds: c.pitch_seconds, plays: c.pitch_plays, completes: c.pitch_completes } : { ...p, url: '', seconds: 0 }));
+    setAudioChange(null);
   };
 
   const testWebhook = async () => {
@@ -174,7 +220,24 @@ export default function CardEditor() {
 
   if (!loaded) return error ? <Alert>{error}</Alert> : <Spinner />;
 
-  const previewCard: PublicCard = { ...form, photo_url: form.photo, cover_url: form.cover };
+  const pitchUrl = audioChange?.kind === 'new' ? audioChange.audio.url : audioChange?.kind === 'remove' ? '' : savedPitch.url;
+  const pitchSeconds = audioChange?.kind === 'new' ? audioChange.audio.seconds : audioChange?.kind === 'remove' ? 0 : savedPitch.seconds;
+  const previewCard: PublicCard = {
+    ...form,
+    photo_url: form.photo,
+    cover_url: form.cover,
+    holo_photo_url: form.holo_photo,
+    pitch_audio_url: pitchUrl,
+    pitch_seconds: pitchSeconds,
+  };
+  const preview =
+    form.card_style === 'hologram' ? (
+      <Suspense fallback={<div className="h-[720px] bg-[#05070a]" />}>
+        <HologramCard card={previewCard} preview />
+      </Suspense>
+    ) : (
+      <CardView card={previewCard} preview />
+    );
   const bannerFollowsTheme = !form.banner_color;
   const publicUrl = `${window.location.origin}/c/${form.slug || 'your-name'}`;
 
@@ -241,6 +304,20 @@ export default function CardEditor() {
                   </>
                 }
               />
+          </Section>
+
+          <Section title="Card style">
+            <Suspense fallback={<Spinner />}>
+              <HologramEditor
+                form={form}
+                set={set}
+                audioUrl={pitchUrl}
+                audioSeconds={pitchSeconds}
+                onAudio={(audio) => setAudioChange({ kind: 'new', audio })}
+                onRemoveAudio={() => setAudioChange(savedPitch.url ? { kind: 'remove' } : null)}
+                stats={savedPitch.url && !audioChange ? { plays: savedPitch.plays, completes: savedPitch.completes } : undefined}
+              />
+            </Suspense>
           </Section>
 
           <Section title="Contact details">
@@ -520,17 +597,13 @@ export default function CardEditor() {
         <aside className="hidden lg:block">
           <div className="sticky top-20">
             <p className="mb-2 text-xs font-semibold tracking-wider text-slate-400 uppercase">Live preview</p>
-            <div className="h-[760px] overflow-y-auto rounded-[2.5rem] border-8 border-slate-900 shadow-2xl">
-              <CardView card={previewCard} preview />
-            </div>
+            <div className="h-[760px] overflow-y-auto rounded-[2.5rem] border-8 border-slate-900 shadow-2xl">{preview}</div>
           </div>
         </aside>
       </div>
 
       <Modal open={previewOpen} onClose={() => setPreviewOpen(false)} title="Preview">
-        <div className="-mx-5 -mb-5 overflow-hidden">
-          <CardView card={previewCard} preview />
-        </div>
+        <div className="-mx-5 -mb-5 overflow-hidden">{previewOpen && preview}</div>
       </Modal>
     </form>
   );
