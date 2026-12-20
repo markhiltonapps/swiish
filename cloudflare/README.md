@@ -242,7 +242,10 @@ sends the invites and reminders. There is nothing to connect per user and no ext
   "Book with me: https://cal.com/you/30min."), says which of the two will happen, and has **See what visitors see**
   and an inline **Save card**.
 - People without a booking page get a 4-step guide and a **Get my free booking link** button that opens Cal.com's
-  sign-up in a new tab. When they come back to the editor tab, it points them at **Paste**.
+  sign-up in a new tab. The calendar step (connect Google or Outlook) is flagged **Don't skip this one**, since
+  that's what blocks out busy times. When they come back to the editor tab, it asks whether they connected it
+  (with a link to Cal.com's calendar settings) and points them at **Paste**; a new link shows a last calendar check
+  until it's saved.
 - Until a card has a booking link, the phone app's home screen shows **Let people book a meeting**, which jumps
   straight to that section (it can be dismissed).
 - Each open counts as a **Booking open** on the Analytics page and the card tile (`migrations/0006_booking.sql`).

@@ -1,11 +1,13 @@
 import { Suspense, lazy, useEffect, useId, useRef, useState } from 'react';
-import { CalendarCheck, Check, ClipboardPaste, Copy, ExternalLink, Eye, Link2, UserPlus } from 'lucide-react';
+import { AlertTriangle, CalendarCheck, Check, ClipboardPaste, Copy, ExternalLink, Eye, Link2, UserPlus } from 'lucide-react';
 import { bookingTarget, extractUrl } from '../lib/booking';
 import { Button, cx, inputClass } from './ui';
 
 const BookingSheet = lazy(() => import('./BookingSheet'));
 
 const CAL_SIGNUP = 'https://cal.com/signup';
+// Where Cal.com users connect (or check) their Google or Outlook calendar after sign-up.
+const CAL_CALENDARS = 'https://app.cal.com/settings/my-account/calendars';
 
 interface Props {
   value: string;
@@ -77,7 +79,23 @@ export default function BookingSetup({ value, onChange, saved, saving, name }: P
       </p>
 
       <div ref={box} className={cx('rounded-2xl p-3 transition', back && !link ? 'bg-amber-50 ring-2 ring-amber-300' : 'bg-slate-50 ring-1 ring-slate-200')}>
-        {back && !link && <p className="mb-2 text-sm font-semibold text-amber-900">Welcome back! Copy your link in Cal.com, then tap Paste.</p>}
+        {back && !link && (
+          <div className="mb-3 text-sm text-amber-900">
+            <p className="font-semibold">Welcome back! Two quick checks:</p>
+            <ol className="mt-1 list-decimal space-y-1 pl-5">
+              <li>
+                Did you <strong>connect your Google or Outlook calendar</strong>? If you skipped it,{' '}
+                <a href={CAL_CALENDARS} target="_blank" rel="noopener noreferrer" className="font-semibold underline">
+                  connect it now
+                </a>
+                .
+              </li>
+              <li>
+                Copy your meeting link in Cal.com, then tap <strong>Paste</strong>.
+              </li>
+            </ol>
+          </div>
+        )}
         <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-slate-700">
           Your booking link
         </label>
@@ -118,6 +136,7 @@ export default function BookingSetup({ value, onChange, saved, saving, name }: P
             )}
           </p>
         )}
+        {link && valid && unsaved && <CalendarCheckReminder provider={target?.provider ?? ''} />}
         {link && valid && (
           <div className="mt-3 flex flex-wrap items-center gap-2">
             {target?.embedUrl && (
@@ -147,9 +166,22 @@ export default function BookingSetup({ value, onChange, saved, saving, name }: P
               <Step n={1} icon={<UserPlus className="size-4" />}>
                 Sign up at Cal.com (free)
               </Step>
-              <Step n={2} icon={<CalendarCheck className="size-4" />}>
-                When it asks, connect your <strong>Google</strong> or <strong>Outlook</strong> calendar
-              </Step>
+              <li className="-mx-2 rounded-xl bg-amber-50 p-2 ring-2 ring-amber-300">
+                <div className="flex items-start gap-3">
+                  <StepBadge n={2} icon={<CalendarCheck className="size-4" />} tone="amber" />
+                  <div className="pt-1 text-amber-950">
+                    <p className="flex items-center gap-1 text-xs font-bold tracking-wide text-amber-800 uppercase">
+                      <AlertTriangle className="size-3.5" /> Don’t skip this one
+                    </p>
+                    <p className="mt-0.5">
+                      When Cal.com asks, choose <strong>Google</strong> or <strong>Outlook</strong> and tap <strong>Allow</strong>.
+                    </p>
+                    <p className="mt-1 text-xs text-amber-900">
+                      This is how it knows when you’re already busy. Skip it and people can book you on top of other meetings.
+                    </p>
+                  </div>
+                </div>
+              </li>
               <Step n={3} icon={<Copy className="size-4" />}>
                 Copy your meeting link and come back here
               </Step>
@@ -203,11 +235,56 @@ export default function BookingSetup({ value, onChange, saved, saving, name }: P
 function Step({ n, icon, children }: { n: number; icon: React.ReactNode; children: React.ReactNode }) {
   return (
     <li className="flex items-start gap-3">
-      <span className="relative flex size-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600">
-        {icon}
-        <span className="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-slate-900 text-[10px] font-bold text-white">{n}</span>
-      </span>
+      <StepBadge n={n} icon={icon} />
       <span className="pt-1">{children}</span>
     </li>
+  );
+}
+
+function StepBadge({ n, icon, tone }: { n: number; icon: React.ReactNode; tone?: 'amber' }) {
+  return (
+    <span
+      className={cx(
+        'relative flex size-7 shrink-0 items-center justify-center rounded-full',
+        tone === 'amber' ? 'bg-amber-200 text-amber-900' : 'bg-slate-100 text-slate-600',
+      )}
+    >
+      {icon}
+      <span
+        className={cx(
+          'absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full text-[10px] font-bold text-white',
+          tone === 'amber' ? 'bg-amber-600' : 'bg-slate-900',
+        )}
+      >
+        {n}
+      </span>
+    </span>
+  );
+}
+
+/** Before a new link is saved: one last nudge to make sure busy times are blocked out. */
+function CalendarCheckReminder({ provider }: { provider: string }) {
+  const cal = provider === 'Cal.com';
+  return (
+    <div className="mt-3 flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-950 ring-1 ring-amber-300">
+      <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-700" />
+      <div>
+        <p className="font-semibold">Last check: is your calendar connected?</p>
+        <p className="mt-0.5 text-amber-900">
+          Make sure your Google or Outlook calendar is connected in {provider || 'your booking page'}, so people can only pick times
+          you’re free.
+        </p>
+        {cal && (
+          <a
+            href={CAL_CALENDARS}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-1.5 inline-flex items-center gap-1 font-semibold text-amber-900 underline"
+          >
+            Check in Cal.com <ExternalLink className="size-3.5" />
+          </a>
+        )}
+      </div>
+    </div>
   );
 }
