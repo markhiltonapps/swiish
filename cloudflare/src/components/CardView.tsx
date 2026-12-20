@@ -14,9 +14,11 @@ interface Props {
   preview?: boolean;
   onShareInfo?: () => void;
   onShowQr?: () => void;
+  /** Opens the booking page in a sheet; without it the link opens in a new tab. */
+  onBook?: () => void;
 }
 
-export default function CardView({ card, preview, onShareInfo, onShowQr }: Props) {
+export default function CardView({ card, preview, onShareInfo, onShowQr, onBook }: Props) {
   const dark = card.theme_mode === 'dark';
   const onBrand = readableTextColor(card.theme_color);
   const style = { '--brand': card.theme_color, '--on-brand': onBrand } as CSSProperties;
@@ -98,7 +100,15 @@ export default function CardView({ card, preview, onShareInfo, onShowQr }: Props
               href={card.booking_url}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={inert}
+              onClick={
+                preview
+                  ? inert
+                  : onBook &&
+                    ((e) => {
+                      e.preventDefault();
+                      onBook();
+                    })
+              }
               className={cx('flex items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-semibold ring-1 transition active:scale-[0.98]', surface)}
             >
               <CalendarDays className="size-4 text-[var(--brand)]" /> Book a meeting

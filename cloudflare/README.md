@@ -228,6 +228,22 @@ pitch plays. It rises out of the disc when the card opens and turns when dragged
 glowing particle outline instead. Drawing stops when off-screen, and the phone's reduced-motion setting gets
 a still image.
 
+## Booking meetings
+
+**Edit card → Contact details → Booking link** adds a **Book a meeting** button. The app has no calendar of its
+own: it shows the owner's existing booking page, which already connects to their Gmail or Outlook calendar and
+sends the invites and reminders. There is nothing to connect per user and no extra service to pay for.
+
+- Pages that allow it open in a sheet over the card, so visitors never leave it: Neato Ventures (Votel)
+  bookables, Cal.com, Calendly, Google Calendar appointment schedules, TidyCal, SavvyCal, Zcal and HubSpot.
+  The sheet always has a **New tab** link in case a page refuses to load inside it.
+- Anything else, including Microsoft Bookings (which refuses to be embedded), opens in a new tab.
+- The editor shows which of the two will happen as you type, and a **No booking link yet?** guide.
+- Each open counts as a **Booking open** on the Analytics page and the card tile (`migrations/0006_booking.sql`).
+  The owner's own look from the app isn't counted.
+
+The rules live in `src/lib/booking.ts`.
+
 ## Custom domain
 
 In the Cloudflare dashboard open **Workers & Pages → digital-cards → Custom domains → Set up a custom domain** and enter,

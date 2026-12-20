@@ -15,6 +15,7 @@ const METRICS: { key: keyof Omit<DailyStat, 'day'>; label: string }[] = [
   { key: 'leads', label: 'Leads' },
   { key: 'pitch_plays', label: 'Pitch plays' },
   { key: 'pitch_completes', label: 'Heard to the end' },
+  { key: 'booking_opens', label: 'Booking opens' },
 ];
 
 export default function AnalyticsPage() {

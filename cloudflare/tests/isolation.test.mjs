@@ -316,6 +316,15 @@ await step('pitch plays and listens are counted', async () => {
   assert.equal(a.totals.pitch_completes, 1);
   assert.equal((await oscar.get(`/api/admin/analytics?days=1&card_id=${miaCardId}`)).data.totals.pitch_plays, 0, 'another company sees nothing');
 });
+await step('booking page opens are counted', async () => {
+  const before = (await mia.get(`/api/admin/cards/${miaCardId}`)).data.card;
+  for (let i = 0; i < 2; i++) assert.ok((await anon.post('/api/track', { slug: 'mia', event: 'booking' })).status < 300);
+  const c = (await mia.get(`/api/admin/cards/${miaCardId}`)).data.card;
+  assert.equal(c.booking_opens, before.booking_opens + 2);
+  assert.equal(c.view_count, before.view_count, 'opening the calendar is not a view');
+  assert.equal((await mia.get(`/api/admin/analytics?days=1&card_id=${miaCardId}`)).data.totals.booking_opens, 2);
+  assert.equal((await oscar.get(`/api/admin/analytics?days=1&card_id=${miaCardId}`)).data.totals.booking_opens, 0, 'another company sees nothing');
+});
 await step('"Polish with AI" needs a login', async () => {
   assert.equal((await anon.post('/api/admin/pitch/polish', { draft: 'I help teams hire great people.', seconds: 30 })).status, 401);
   const r = await mia.post('/api/admin/pitch/polish', { draft: 'short', seconds: 30 });

@@ -19,6 +19,8 @@ interface Props {
   track?: boolean;
   onShareInfo?: () => void;
   onShowQr?: () => void;
+  /** Opens the booking page in a sheet; without it the link opens in a new tab. */
+  onBook?: () => void;
 }
 
 interface FloatLink {
@@ -94,7 +96,7 @@ export function HologramStage({
   );
 }
 
-export default function HologramCard({ card, preview, track = true, onShareInfo, onShowQr }: Props) {
+export default function HologramCard({ card, preview, track = true, onShareInfo, onShowQr, onBook }: Props) {
   const color = holoColor(card);
   const style = { '--brand': color, '--holo': color } as CSSProperties;
   const subtitle = [card.title, card.company].filter(Boolean).join(' · ');
@@ -154,10 +156,14 @@ export default function HologramCard({ card, preview, track = true, onShareInfo,
     } else player.stop();
   };
 
-  // Floating buttons beside the hologram: up to six, keeping the website and booking link.
+  // Floating buttons beside the hologram: up to six, keeping the website. Booking has its own button.
   const extras: FloatLink[] = [];
   if (card.website) extras.push({ type: 'website', label: 'Website', url: card.website });
-  if (card.booking_url) extras.push({ type: 'booking', label: 'Book a meeting', url: card.booking_url });
+  const book = (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (!preview) onBook?.();
+  };
+  const bookClick = preview ? inert : onBook ? book : undefined;
   const floats: FloatLink[] = [
     ...card.socials.slice(0, Math.max(0, 6 - extras.length)).map((s) => ({ type: s.type, label: socialLabel(s), url: s.url })),
     ...extras,
@@ -265,22 +271,52 @@ export default function HologramCard({ card, preview, track = true, onShareInfo,
                 </button>
               )}
             </div>
-            <div className="grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={preview ? undefined : onShareInfo}
-                className="flex min-h-11 items-center justify-center gap-2 rounded-full border border-white/15 px-3 text-sm font-semibold text-slate-200 transition active:scale-[0.98]"
-              >
-                <Send className="size-4" /> Share your info
-              </button>
-              <button
-                type="button"
-                onClick={preview ? undefined : onShowQr}
-                className="flex min-h-11 items-center justify-center gap-2 rounded-full border border-white/15 px-3 text-sm font-semibold text-slate-200 transition active:scale-[0.98]"
-              >
-                <QrCode className="size-4" /> Share my QR
-              </button>
-            </div>
+            {card.booking_url ? (
+              <div className="grid grid-cols-[1fr_1fr_auto] gap-2">
+                <a
+                  href={preview ? undefined : card.booking_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={bookClick}
+                  className="flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-[var(--holo)] px-2 text-[13px] font-semibold whitespace-nowrap text-[var(--holo)] transition active:scale-[0.98]"
+                >
+                  <CalendarDays className="size-4 shrink-0" /> Book a meeting
+                </a>
+                <button
+                  type="button"
+                  onClick={preview ? undefined : onShareInfo}
+                  className="flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-white/15 px-2 text-[13px] font-semibold whitespace-nowrap text-slate-200 transition active:scale-[0.98]"
+                >
+                  <Send className="size-4 shrink-0" /> Share your info
+                </button>
+                <button
+                  type="button"
+                  onClick={preview ? undefined : onShowQr}
+                  aria-label="Share my QR"
+                  title="Share my QR"
+                  className="flex size-11 items-center justify-center rounded-full border border-white/15 text-slate-200 transition active:scale-[0.98]"
+                >
+                  <QrCode className="size-5" />
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={preview ? undefined : onShareInfo}
+                  className="flex min-h-11 items-center justify-center gap-2 rounded-full border border-white/15 px-3 text-sm font-semibold text-slate-200 transition active:scale-[0.98]"
+                >
+                  <Send className="size-4" /> Share your info
+                </button>
+                <button
+                  type="button"
+                  onClick={preview ? undefined : onShowQr}
+                  className="flex min-h-11 items-center justify-center gap-2 rounded-full border border-white/15 px-3 text-sm font-semibold text-slate-200 transition active:scale-[0.98]"
+                >
+                  <QrCode className="size-4" /> Share my QR
+                </button>
+              </div>
+            )}
             {hasDetails && (
               <button
                 type="button"
@@ -311,10 +347,10 @@ export default function HologramCard({ card, preview, track = true, onShareInfo,
           )}
           {card.booking_url && (
             <a
-              href={card.booking_url}
+              href={preview ? undefined : card.booking_url}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={inert}
+              onClick={bookClick}
               className={cx('flex items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-semibold ring-1 transition active:scale-[0.98]', surface)}
             >
               <CalendarDays className="size-4 text-[var(--holo)]" /> Book a meeting

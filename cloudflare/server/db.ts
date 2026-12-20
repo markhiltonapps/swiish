@@ -27,6 +27,7 @@ export interface CardRow {
   pitch_audio_at: string | null;
   pitch_plays: number | null;
   pitch_completes: number | null;
+  booking_opens: number | null;
   account_id: number | null;
   owner_user_id: number | null;
   owner_name?: string | null;
@@ -112,6 +113,7 @@ export function toAdminCard(row: CardRow): AdminCard {
     holo_photo: row.holo_photo ?? '',
     pitch_plays: row.pitch_plays ?? 0,
     pitch_completes: row.pitch_completes ?? 0,
+    booking_opens: row.booking_opens ?? 0,
     webhook_url: row.webhook_url ?? '',
     is_active: row.is_active === 1,
     view_count: row.view_count,
@@ -143,6 +145,7 @@ export interface StatDelta {
   leads?: number;
   pitchPlays?: number;
   pitchCompletes?: number;
+  bookingOpens?: number;
 }
 
 /** Increments the lifetime counters on the card and today's row in daily_stats. */
@@ -153,26 +156,29 @@ export async function bumpStats(db: D1Database, cardId: number, d: StatDelta): P
   const leads = d.leads ?? 0;
   const plays = d.pitchPlays ?? 0;
   const completes = d.pitchCompletes ?? 0;
+  const bookings = d.bookingOpens ?? 0;
   const day = new Date().toISOString().slice(0, 10);
   const stmts = [
     db
       .prepare(
-        `INSERT INTO daily_stats (card_id, day, views, scans, vcards, leads, pitch_plays, pitch_completes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        `INSERT INTO daily_stats (card_id, day, views, scans, vcards, leads, pitch_plays, pitch_completes, booking_opens)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT (card_id, day) DO UPDATE SET
            views = views + excluded.views, scans = scans + excluded.scans,
            vcards = vcards + excluded.vcards, leads = leads + excluded.leads,
-           pitch_plays = pitch_plays + excluded.pitch_plays, pitch_completes = pitch_completes + excluded.pitch_completes`,
+           pitch_plays = pitch_plays + excluded.pitch_plays, pitch_completes = pitch_completes + excluded.pitch_completes,
+           booking_opens = booking_opens + excluded.booking_opens`,
       )
-      .bind(cardId, day, views, scans, vcards, leads, plays, completes),
+      .bind(cardId, day, views, scans, vcards, leads, plays, completes, bookings),
   ];
-  if (views || scans || vcards || plays || completes) {
+  if (views || scans || vcards || plays || completes || bookings) {
     stmts.push(
       db
         .prepare(
           `UPDATE cards SET view_count = view_count + ?, scan_count = scan_count + ?, vcard_count = vcard_count + ?,
-             pitch_plays = pitch_plays + ?, pitch_completes = pitch_completes + ? WHERE id = ?`,
+             pitch_plays = pitch_plays + ?, pitch_completes = pitch_completes + ?, booking_opens = booking_opens + ? WHERE id = ?`,
         )
-        .bind(views, scans, vcards, plays, completes, cardId),
+        .bind(views, scans, vcards, plays, completes, bookings, cardId),
     );
   }
   await db.batch(stmts);

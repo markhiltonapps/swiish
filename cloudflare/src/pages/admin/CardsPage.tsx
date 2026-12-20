@@ -213,6 +213,7 @@ function CardTile({ card: c, onQr, onDelete }: { card: AdminCard; onQr: () => vo
     ['saves', c.vcard_count],
     ['leads', c.lead_count],
     ...(c.card_style === 'hologram' && c.pitch_audio_url ? ([['pitch plays', c.pitch_plays]] as [string, number][]) : []),
+    ...(c.booking_url ? ([['booking opens', c.booking_opens]] as [string, number][]) : []),
   ];
   return (
     <div className={cx('rounded-3xl bg-white p-4 ring-1 ring-slate-200', !c.is_active && 'opacity-60')}>

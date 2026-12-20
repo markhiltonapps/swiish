@@ -83,6 +83,7 @@ export interface AdminCard extends CardInput {
   pitch_seconds: number;
   pitch_plays: number;
   pitch_completes: number;
+  booking_opens: number;
   view_count: number;
   scan_count: number;
   vcard_count: number;
@@ -123,6 +124,7 @@ export interface DailyStat {
   leads: number;
   pitch_plays: number;
   pitch_completes: number;
+  booking_opens: number;
 }
 
 export interface Settings {

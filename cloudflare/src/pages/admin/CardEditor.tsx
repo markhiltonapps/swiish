@@ -12,6 +12,7 @@ import { api, errorMessage } from '../../lib/api';
 import { useSession } from '../../lib/session';
 import { useTeam } from '../../lib/team';
 import { fitBanner, resizeImage } from '../../lib/image';
+import { bookingTarget } from '../../lib/booking';
 
 // The hologram parts (renderer, background cutout, recorder) load only when someone uses them.
 const HologramEditor = lazy(() => import('../../components/HologramEditor'));
@@ -99,6 +100,7 @@ export default function CardEditor() {
           pitch_seconds,
           pitch_plays,
           pitch_completes,
+          booking_opens: _bo,
           ...input
         } = card;
         setForm(input);
@@ -329,9 +331,11 @@ export default function CardEditor() {
                 label="Booking link"
                 value={form.booking_url}
                 onChange={(e) => set('booking_url', e.target.value)}
-                placeholder="calendly.com/you"
+                placeholder="cal.com/you"
+                hint={<BookingHint url={form.booking_url} />}
               />
             </div>
+            <BookingHelp />
             <TextArea label="Address" rows={2} value={form.address} onChange={(e) => set('address', e.target.value)} />
           </Section>
 
@@ -606,6 +610,59 @@ export default function CardEditor() {
         <div className="-mx-5 -mb-5 overflow-hidden">{previewOpen && preview}</div>
       </Modal>
     </form>
+  );
+}
+
+/** Under the booking field: what visitors will get with the link as typed. */
+function BookingHint({ url }: { url: string }) {
+  if (!url.trim()) return <>Adds a “Book a meeting” button. Visitors pick a time from your own calendar.</>;
+  const { provider, embedUrl } = bookingTarget(url.trim());
+  if (embedUrl) {
+    return (
+      <span className="text-emerald-700">
+        <Check className="mr-1 inline size-3.5 align-[-2px]" />
+        {provider} · opens right on your card
+      </span>
+    );
+  }
+  return <>{provider ? `${provider} · ` : ''}opens in a new tab</>;
+}
+
+/** For people without a booking page: the two easiest ways to get one that syncs with Gmail or Outlook. */
+function BookingHelp() {
+  return (
+    <details className="group rounded-2xl bg-slate-50 px-4 py-3 text-sm ring-1 ring-slate-200">
+      <summary className="cursor-pointer font-medium text-slate-700 marker:text-slate-400">No booking link yet?</summary>
+      <div className="mt-3 space-y-3 text-slate-600">
+        <p>
+          Paste the link to any booking page and visitors can pick a time without leaving your card. It works with Neato Ventures
+          calendars, Cal.com, Calendly, Google Calendar appointment schedules, TidyCal, SavvyCal, Zcal and HubSpot. Microsoft
+          Bookings links open in a new tab.
+        </p>
+        <div>
+          <p className="font-medium text-slate-700">Neato Ventures customers</p>
+          <ol className="mt-1 list-decimal space-y-0.5 pl-5">
+            <li>In your Neato Ventures account, create a booking calendar (a “bookable”).</li>
+            <li>Connect your Google or Microsoft 365 calendar so booked times are blocked out.</li>
+            <li>Copy its share link and paste it above.</li>
+          </ol>
+        </div>
+        <div>
+          <p className="font-medium text-slate-700">Everyone else: Cal.com (free)</p>
+          <ol className="mt-1 list-decimal space-y-0.5 pl-5">
+            <li>
+              Sign up at{' '}
+              <a href="https://cal.com/signup" target="_blank" rel="noopener noreferrer" className="font-medium text-slate-900 underline">
+                cal.com
+              </a>{' '}
+              and connect your Gmail or Outlook calendar when asked.
+            </li>
+            <li>Keep the 30-minute meeting it creates, or make your own.</li>
+            <li>Copy the meeting's link (like cal.com/yourname/30min) and paste it above.</li>
+          </ol>
+        </div>
+      </div>
+    </details>
   );
 }
 
